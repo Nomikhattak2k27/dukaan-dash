@@ -1,0 +1,1637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<link rel="icon" href="data:," />
+<title>Dukaan Dash</title>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(circle at 18% 12%, rgba(255,209,102,.20) 0 3px, transparent 4px),
+      radial-gradient(circle at 82% 22%, rgba(255,209,102,.16) 0 2px, transparent 3px),
+      radial-gradient(circle at 68% 78%, rgba(255,209,102,.13) 0 3px, transparent 4px),
+      radial-gradient(circle at 28% 88%, rgba(255,209,102,.12) 0 2px, transparent 3px),
+      linear-gradient(165deg, #0d3b42 0%, #0a2e38 55%, #07222c 100%);
+    background-size: 190px 190px, 230px 230px, 260px 260px, 210px 210px, 100% 100%;
+    display: flex; align-items: center; justify-content: center;
+    color: #3c2415; user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  #stage {
+    position: relative; width: min(100vw, 540px); height: 100dvh; max-height: 100dvh;
+    display: flex; flex-direction: column; overflow: hidden;
+    background: #f7e3bd;
+    box-shadow: 0 0 0 4px rgba(0,0,0,.25), 0 24px 80px rgba(0,0,0,.55);
+  }
+  @media (min-width: 560px) and (min-height: 700px) { #stage { height: min(100dvh, 940px); border-radius: 22px; } }
+  button { font-family: inherit; cursor: pointer; border: 0; color: inherit; }
+  button:focus-visible { outline: 3px solid #2b7fff; outline-offset: 2px; }
+  .hidden { display: none !important; }
+  svg { display: block; }
+
+  /* ---------- shared game buttons / pills ---------- */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-weight: 800; font-size: 16px; line-height: 1; padding: 13px 18px; min-height: 48px;
+    border-radius: 16px; color: #4a2a12; background: linear-gradient(#ffe9bd, #ffd98f);
+    box-shadow: 0 4px 0 #c98f3d, 0 7px 14px rgba(90,50,10,.25), inset 0 1px 0 rgba(255,255,255,.8);
+    transition: transform .07s, box-shadow .07s, filter .15s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c98f3d, 0 3px 8px rgba(90,50,10,.25); }
+  .btn.teal { background: linear-gradient(#2ec4b0, #0f9b8a); color: #fff; box-shadow: 0 4px 0 #076a5e, 0 7px 14px rgba(5,80,70,.35), inset 0 1px 0 rgba(255,255,255,.45); text-shadow: 0 1px 2px rgba(0,60,50,.4); }
+  .btn.teal:active { box-shadow: 0 1px 0 #076a5e; }
+  .btn.coral { background: linear-gradient(#ff8a66, #f45b3c); color: #fff; box-shadow: 0 4px 0 #b93a22, 0 7px 14px rgba(150,50,20,.35), inset 0 1px 0 rgba(255,255,255,.5); text-shadow: 0 1px 2px rgba(120,30,10,.4); }
+  .btn.coral:active { box-shadow: 0 1px 0 #b93a22; }
+  .btn.ghost { background: rgba(255,250,238,.92); box-shadow: 0 3px 0 rgba(150,105,55,.55), inset 0 1px 0 #fff; }
+  .btn:disabled { filter: grayscale(.75) opacity(.62); cursor: default; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-size: 15px;
+    background: rgba(58,32,14,.88); color: #ffe9bd; border-radius: 999px; padding: 5px 12px 5px 7px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 2px 6px rgba(0,0,0,.25); white-space: nowrap;
+  }
+  .pill .ic { width: 20px; height: 20px; flex: none; }
+  .coinpop { animation: coinpop .3s ease; }
+  @keyframes coinpop { 40% { transform: scale(1.14); } }
+
+  /* ---------- menu ---------- */
+  #menuScreen { flex: 1; display: flex; flex-direction: column; min-height: 0;
+    background: linear-gradient(#8fd8e8 0%, #bfeaf0 34%, #fdeecb 62%, #f3d9a4 100%); }
+  .menu-top { display: flex; justify-content: space-between; align-items: center; padding: max(10px, env(safe-area-inset-top)) 12px 0; z-index: 3; }
+  .titlewrap { text-align: center; padding: 2px 10px 0; z-index: 3; position: relative; }
+  h1.logo {
+    margin: 0; font-size: clamp(40px, 11.5vw, 62px); font-weight: 900; letter-spacing: .5px; line-height: .95;
+    color: #f45b3c;
+    text-shadow: 0 2px 0 #fff3da, 0 4px 0 #d9a75a, 0 7px 0 rgba(140,85,25,.55), 0 12px 22px rgba(120,70,15,.30);
+    -webkit-text-stroke: 2px #7a2d16; paint-order: stroke fill;
+  }
+  h1.logo .dash { color: #0f9b8a; -webkit-text-stroke-color: #064e45; }
+  .tagline { margin: 7px 0 0; font-weight: 800; font-size: clamp(13px, 3.8vw, 16px); color: #6b4423; }
+  .tagline b { color: #b93a22; }
+  #storefront { flex: 1; min-height: 0; position: relative; }
+  #storefront svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .menu-panel {
+    position: relative; z-index: 3; margin: -6px 12px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: linear-gradient(#fff6e3, #f7e0b4); border-radius: 22px; padding: 13px 13px 11px;
+    box-shadow: 0 10px 30px rgba(100,60,15,.35), inset 0 1px 0 #fff, inset 0 0 0 2px rgba(180,125,60,.35);
+    display: flex; flex-direction: column; gap: 9px;
+  }
+  #btnPlay { font-size: 21px; min-height: 60px; border-radius: 18px; }
+  #btnPlay small { font-size: 13px; font-weight: 800; opacity: .92; background: rgba(0,0,0,.18); padding: 4px 9px; border-radius: 999px; }
+  .menu-row { display: flex; gap: 9px; }
+  .menu-row .btn { flex: 1; min-height: 50px; font-size: 14.5px; padding: 8px 4px; white-space: nowrap; gap: 6px; }
+  .menu-row .ic { width: 19px; height: 19px; flex: none; }
+  .menu-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 1px 2px 0; }
+  .progress-note { font-size: 12.5px; font-weight: 800; color: #8a6238; }
+  .switch { display: inline-flex; align-items: center; gap: 7px; background: none; font-weight: 800; font-size: 13px; color: #6b4423; padding: 6px 2px; min-height: 36px; }
+  .switch .track { width: 44px; height: 25px; border-radius: 999px; background: #cdbb9c; position: relative; box-shadow: inset 0 2px 5px rgba(90,60,20,.35); transition: background .18s; flex: none; }
+  .switch .track::after { content: ""; position: absolute; top: 2.5px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+    background: linear-gradient(#fff, #f0e2c8); box-shadow: 0 2px 5px rgba(0,0,0,.3); transition: left .18s; }
+  .switch[aria-checked="true"] .track { background: #0f9b8a; }
+  .switch[aria-checked="true"] .track::after { left: 21px; }
+
+  /* ---------- game HUD ---------- */
+  #gameScreen { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #2c1a0e; }
+  .hud { background: linear-gradient(#5a3a20, #402812); padding: max(8px, env(safe-area-inset-top)) 10px 9px; z-index: 20;
+    box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+  .hud-row { display: flex; align-items: center; gap: 8px; }
+  .hud-row + .hud-row { margin-top: 8px; }
+  .icon-btn { width: 42px; height: 42px; min-height: 42px; flex: none; border-radius: 13px; display: grid; place-items: center;
+    background: linear-gradient(#ffe9bd, #f2cd85); box-shadow: 0 3px 0 #b57f34, inset 0 1px 0 #fff; }
+  .icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #b57f34; }
+  .icon-btn svg { width: 20px; height: 20px; }
+  #dayPill { font-size: 16px; padding: 7px 14px; background: linear-gradient(#ff8a66, #f45b3c); color: #fff; text-shadow: 0 1px 2px rgba(120,30,10,.45); }
+  #hearts { display: flex; gap: 2px; margin-left: 2px; }
+  #hearts .h { width: 24px; height: 24px; transition: transform .25s, filter .25s; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+  #hearts .h.lost { filter: grayscale(1) opacity(.35); transform: scale(.82) rotate(-10deg); }
+  .hud .spacer { flex: 1; }
+  #coinPill { font-size: 17px; padding: 6px 14px 6px 7px; }
+  #coinPill .ic { width: 24px; height: 24px; }
+  .goalwrap { flex: 1; min-width: 0; }
+  .bar { position: relative; height: 26px; border-radius: 999px; background: rgba(0,0,0,.5);
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.7), inset 0 0 0 2px rgba(255,220,160,.18); overflow: hidden; }
+  .bar .fill { position: absolute; inset: 2px auto 2px 2px; width: 0%; border-radius: 999px;
+    background: linear-gradient(#ffe08a, #ffb52e 55%, #f08c00); box-shadow: inset 0 2px 0 rgba(255,255,255,.65);
+    transition: width .35s cubic-bezier(.3,1.4,.5,1); }
+  .bar .bartext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 5px;
+    font-size: 13.5px; font-weight: 900; color: #fff6e0; text-shadow: 0 1px 3px rgba(80,40,0,.85), 0 0 6px rgba(80,40,0,.5); }
+  .bar .bartext svg { width: 16px; height: 16px; }
+  #timePill { min-width: 86px; justify-content: center; font-size: 16px; padding: 6px 12px; font-variant-numeric: tabular-nums; }
+  #timePill.low { background: #8f2314; color: #ffd9cf; animation: lowtime .6s ease infinite alternate; }
+  @keyframes lowtime { to { transform: scale(1.06); } }
+
+  /* ---------- shop scene ---------- */
+  .scene { position: relative; flex: 1; min-height: 190px; overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 0%, rgba(255,240,200,.9), transparent 55%),
+      linear-gradient(#f3dcae 0%, #eccf9c 62%, #e0b97e 100%); }
+  .scene::before { content: ""; position: absolute; left: 0; right: 0; top: 63%; bottom: 19%;
+    background: linear-gradient(#177e70 0 6px, #0f6a5e 6px), repeating-linear-gradient(90deg, rgba(0,0,0,.22) 0 2px, transparent 2px 64px);
+    background-color: #0f6a5e; box-shadow: inset 0 3px 0 rgba(255,230,180,.5); }
+  .scene .walldots { position: absolute; inset: 0 0 20% 0; opacity: .5;
+    background-image: radial-gradient(rgba(170,115,55,.28) 1.6px, transparent 2.2px); background-size: 26px 26px; }
+  .scene .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 21%;
+    background:
+      linear-gradient(rgba(0,0,0,.28), transparent 22%),
+      repeating-linear-gradient(90deg, rgba(90,50,18,.45) 0 2px, transparent 2px 74px),
+      repeating-linear-gradient(0deg, #b57a42 0 17px, #a66c36 17px 19px, #c0864c 19px 36px, #a66c36 36px 38px); }
+  .scene .rug { position: absolute; left: 9%; right: 9%; bottom: 2.5%; height: 12%; border-radius: 50%;
+    background: radial-gradient(ellipse at center, #d95f4b 0 52%, #f2c14e 53% 62%, #b93a22 63% 82%, #8f2a16 83%);
+    opacity: .92; box-shadow: 0 3px 8px rgba(80,40,10,.35); }
+  #awning { position: absolute; top: 0; left: 0; right: 0; height: 34px; z-index: 6; filter: drop-shadow(0 4px 4px rgba(100,55,10,.3)); }
+  #awning svg { width: 100%; height: 100%; }
+  .backshelf { position: absolute; top: 15%; width: 36%; max-width: 190px; z-index: 1; }
+  .backshelf.left { left: 1.5%; } .backshelf.right { right: 1.5%; }
+  #shopWindow { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); width: 33%; max-width: 172px; z-index: 1; }
+  #decorLayer { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+  #decorLayer svg { width: 100%; height: 100%; }
+  .staff { position: absolute; bottom: 17%; height: clamp(90px, 34%, 156px); z-index: 3; }
+  .staff svg { height: 100%; width: auto; }
+  #keeper { left: 50%; transform: translateX(-108%); }
+  #helperEl { left: 50%; transform: translateX(16%); }
+  #helperEl.hop { animation: hop .45s ease; }
+  @keyframes hop { 35% { transform: translateX(16%) translateY(-13px); } }
+  .counter-back { position: absolute; left: 5%; right: 5%; bottom: 14%; height: 54px; z-index: 4; border-radius: 8px 8px 4px 4px;
+    background:
+      linear-gradient(#8a5a2e 0 9px, #6e451f 9px 12px, transparent 12px),
+      repeating-linear-gradient(90deg, rgba(60,32,8,.5) 0 2px, transparent 2px 58px),
+      linear-gradient(#a06a35, #7d5124);
+    box-shadow: 0 6px 12px rgba(80,45,10,.4), inset 0 1px 0 rgba(255,220,170,.6); }
+  #till { position: absolute; right: 8%; bottom: calc(14% + 46px); width: 60px; z-index: 5; filter: drop-shadow(0 3px 3px rgba(80,45,10,.35)); }
+  #plantL { position: absolute; left: 1%; bottom: 9%; width: 52px; z-index: 5; }
+  #crateR { position: absolute; right: 1%; bottom: 7.5%; width: 60px; z-index: 5; }
+
+  .customer { position: absolute; bottom: 1%; width: 29%; z-index: 10; margin-left: -14.5%;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; pointer-events: none; will-change: transform, opacity; }
+  .customer .person { width: 90%; filter: drop-shadow(0 4px 3px rgba(80,45,10,.28)); }
+  .customer .person svg { width: 100%; height: auto; }
+  .customer .shadow { width: 68%; height: 9px; border-radius: 50%; background: rgba(70,38,8,.32); margin-top: -4px; }
+  .bubble { position: relative; background: #fffdf6; border-radius: 16px; padding: 4px 4px 7px; width: 64px;
+    box-shadow: 0 4px 10px rgba(90,55,15,.3), inset 0 0 0 2px rgba(190,140,75,.35); z-index: 2; margin-bottom: 3px; }
+  .bubble::after { content: ""; position: absolute; left: 50%; bottom: -6px; width: 13px; height: 13px; margin-left: -7px;
+    background: #fffdf6; transform: rotate(45deg); border-right: 2px solid rgba(190,140,75,.35); border-bottom: 2px solid rgba(190,140,75,.35); }
+  .bubble .want { width: 46px; height: 46px; margin: 0 auto; }
+  .patience { height: 7px; border-radius: 99px; background: rgba(90,60,25,.22); margin: 2px 3px 0; overflow: hidden; }
+  .patience i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #35c759, #7ed957); }
+  .customer.urgent .bubble { animation: wobble .45s ease infinite; box-shadow: 0 4px 12px rgba(180,40,15,.45), inset 0 0 0 2.5px #f45b3c; }
+  @keyframes wobble { 25% { transform: rotate(-4deg) scale(1.05); } 75% { transform: rotate(4deg) scale(1.05); } }
+  .customer .mood { position: absolute; top: -8px; right: 2px; font-size: 0; }
+
+  #comboBadge { position: absolute; top: 42px; right: 10px; z-index: 15; text-align: center;
+    background: linear-gradient(#ff9a3c, #f45b3c); color: #fff; border-radius: 14px; padding: 5px 11px 6px;
+    font-weight: 900; font-size: 17px; line-height: 1; box-shadow: 0 4px 0 #b93a22, 0 8px 16px rgba(160,60,15,.4);
+    text-shadow: 0 1px 2px rgba(120,30,10,.5); transform: rotate(3deg); }
+  #comboBadge small { display: block; font-size: 8.5px; letter-spacing: 1.6px; margin-top: 2px; }
+  #comboBadge.pop { animation: combopop .28s cubic-bezier(.2,2,.4,1); }
+  @keyframes combopop { 45% { transform: rotate(-3deg) scale(1.28); } }
+  #hintBar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 8px; z-index: 16; max-width: 94%;
+    background: rgba(46,26,10,.92); color: #ffe9bd; font-weight: 800; font-size: 14px; text-align: center;
+    padding: 9px 16px; border-radius: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35); pointer-events: none; line-height: 1.3; width: max-content; }
+  #hintBar b { color: #ffd166; }
+  .flyer { position: absolute; z-index: 60; pointer-events: none; will-change: transform, opacity; }
+  .floatcoin { position: absolute; z-index: 61; pointer-events: none; font-weight: 900; font-size: 19px; color: #ffb52e;
+    text-shadow: 0 1px 0 #7a4a00, 0 2px 6px rgba(90,50,0,.55); transform: translate(-50%,-50%); white-space: nowrap; }
+
+  /* ---------- shelves ---------- */
+  .shelves { position: relative; z-index: 20; padding: 10px 10px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background:
+      linear-gradient(rgba(0,0,0,.35), transparent 14px),
+      repeating-linear-gradient(90deg, rgba(50,28,8,.35) 0 2px, transparent 2px 92px),
+      linear-gradient(#6e451f, #52300f);
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .shelf { position: relative; border-radius: 16px; padding: 5px 4px 0; min-height: 96px; overflow: hidden;
+    background: linear-gradient(#fdf0d2 0%, #f3dcae 72%, #d9b075 72.5%, #c79a58 100%);
+    box-shadow: inset 0 2px 8px rgba(140,95,40,.35), inset 0 0 0 2px rgba(160,110,55,.4), 0 3px 0 rgba(0,0,0,.35);
+    transition: transform .07s; }
+  .shelf:active { transform: scale(.96); }
+  .shelf .goods { position: relative; height: 62px; display: flex; align-items: flex-end; justify-content: center; }
+  .shelf .goods .main { width: 60px; height: 60px; z-index: 2; filter: drop-shadow(0 3px 2px rgba(100,60,15,.3)); }
+  .shelf .goods .side { position: absolute; bottom: 1px; width: 40px; height: 40px; opacity: .8; }
+  .shelf .goods .side.l { left: 7%; } .shelf .goods .side.r { right: 7%; }
+  .shelf .label { position: relative; z-index: 3; margin: 3px -4px 0; padding: 4px 6px 5px; display: flex; align-items: center; justify-content: center; gap: 5px;
+    font-weight: 900; font-size: 13px; color: #5a3a16; }
+  .shelf .price { display: inline-flex; align-items: center; gap: 2px; background: rgba(70,42,14,.85); color: #ffd166;
+    font-size: 12px; padding: 1.5px 7px 1.5px 3px; border-radius: 999px; }
+  .shelf .price svg { width: 13px; height: 13px; }
+  .shelf .key { position: absolute; top: 5px; left: 6px; z-index: 4; font-size: 10px; font-weight: 900; color: #8a6238;
+    background: rgba(255,250,238,.85); border: 1.5px solid rgba(160,110,55,.5); border-bottom-width: 3px; border-radius: 6px; padding: 1px 5px; }
+  @media (hover: none) { .shelf .key { display: none; } }
+  .shelf .wantcount { position: absolute; top: 5px; right: 6px; z-index: 5; min-width: 24px; height: 24px; padding: 0 6px;
+    border-radius: 999px; background: linear-gradient(#ff8a66, #f45b3c); color: #fff; font-weight: 900; font-size: 14px;
+    display: grid; place-items: center; box-shadow: 0 2px 0 #b93a22, 0 4px 8px rgba(160,60,15,.4); }
+  .shelf.needed { box-shadow: inset 0 2px 8px rgba(140,95,40,.3), inset 0 0 0 3px #ffb52e, 0 0 16px rgba(255,181,46,.75), 0 3px 0 rgba(0,0,0,.35); }
+  .shelf.tutorial { animation: tutpulse .7s ease infinite alternate; z-index: 2; }
+  @keyframes tutpulse { from { box-shadow: inset 0 0 0 3px #ffb52e, 0 0 6px rgba(255,181,46,.6); }
+    to { box-shadow: inset 0 0 0 4px #ff8a00, 0 0 26px rgba(255,160,20,1); } }
+  .shelf .cd { position: absolute; left: 0; right: 0; bottom: 0; height: 100%; z-index: 6; pointer-events: none;
+    background: rgba(80,50,18,.38); transform-origin: bottom; transform: scaleY(0); }
+  .shelf.shake { animation: shake .32s ease; }
+  @keyframes shake { 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
+  .shelf.locked { background: linear-gradient(#8a6b47, #6b4f30 72%, #5a3f22 72.5%, #4a3218); }
+  .shelf.locked .goods .main, .shelf.locked .goods .side { filter: grayscale(.85) brightness(.62) opacity(.8); }
+  .shelf.locked .label { color: #e8d3ac; }
+  .shelf .lockbadge { position: absolute; inset: 8px 0 auto; display: flex; justify-content: center; z-index: 5; }
+  .shelf .lockbadge span { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+    background: linear-gradient(#ffe9bd, #f2cd85); box-shadow: 0 3px 0 #b57f34, 0 5px 10px rgba(0,0,0,.35); }
+  .shelf .lockbadge svg { width: 20px; height: 20px; }
+  .shelf.afford .lockbadge span { animation: tutpulse .8s ease infinite alternate; }
+
+  /* ---------- modals ---------- */
+  #modal { position: absolute; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center;
+    background: rgba(24,12,4,.62); backdrop-filter: blur(2px); padding: 16px 14px calc(16px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+  .card { position: relative; width: 100%; max-width: 430px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain;
+    background: linear-gradient(#fff7e6, #f6dfb2); border-radius: 26px; padding: 22px 18px 18px; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,.5), inset 0 1px 0 #fff, inset 0 0 0 2.5px rgba(180,125,60,.45);
+    animation: cardin .34s cubic-bezier(.2,1.5,.4,1); scrollbar-width: none; }
+  .card::-webkit-scrollbar { display: none; }
+  @keyframes cardin { from { transform: translateY(34px) scale(.94); opacity: 0; } }
+  .card h2 { margin: 0 0 4px; font-size: 27px; font-weight: 900; color: #5a3410; line-height: 1.08; }
+  .card .sub { margin: 0 0 14px; font-weight: 700; font-size: 14.5px; color: #8a6238; line-height: 1.4; }
+  .card .x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+    background: rgba(150,100,50,.16); font-size: 17px; font-weight: 900; color: #7a5527; z-index: 5; }
+  .btncol { display: flex; flex-direction: column; gap: 9px; margin-top: 14px; }
+  .btncol .btn { min-height: 54px; font-size: 17px; }
+  .btnrow { display: flex; gap: 9px; } .btnrow .btn { flex: 1; }
+  .bigstars { display: flex; justify-content: center; gap: 6px; margin: 6px 0 10px; }
+  .bigstars .s { width: 62px; height: 62px; }
+  .bigstars .s:nth-child(2) { width: 76px; height: 76px; margin-top: -10px; }
+  .bigstars .s.earned { animation: starin .55s cubic-bezier(.2,2,.4,1) both; filter: drop-shadow(0 5px 6px rgba(190,120,0,.45)); }
+  .bigstars .s.dim { filter: grayscale(1) opacity(.3); }
+  @keyframes starin { from { transform: scale(0) rotate(-160deg); } }
+  .statgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 2px; }
+  .stat { background: rgba(255,252,242,.85); border: 2px solid rgba(190,140,75,.3); border-radius: 16px; padding: 10px 4px 8px; }
+  .stat b { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 19px; font-weight: 900; color: #5a3410; }
+  .stat b svg { width: 19px; height: 19px; }
+  .stat span { font-size: 10.5px; font-weight: 900; letter-spacing: .6px; color: #a07a45; text-transform: uppercase; }
+  .reward-btn { width: 100%; min-height: 60px; font-size: 16.5px; flex-direction: column; gap: 2px; padding: 9px 12px;
+    background: linear-gradient(#c084fc, #8b3fd9); color: #fff; box-shadow: 0 4px 0 #5d238f, 0 8px 18px rgba(100,40,180,.4), inset 0 1px 0 rgba(255,255,255,.5);
+    text-shadow: 0 1px 2px rgba(60,15,110,.5); }
+  .reward-btn small { font-size: 11.5px; font-weight: 800; opacity: .9; }
+  .reward-btn .rline { display: inline-flex; align-items: center; gap: 8px; }
+  .reward-btn svg { width: 22px; height: 22px; }
+  .confetti { position: absolute; top: -8px; width: 9px; height: 14px; border-radius: 3px; z-index: 1; pointer-events: none;
+    animation: fall linear both; }
+  @keyframes fall { to { transform: translateY(560px) rotate(680deg); opacity: .15; } }
+
+  .upg-list { display: flex; flex-direction: column; gap: 9px; text-align: left; }
+  .upg { display: flex; gap: 11px; align-items: center; background: rgba(255,252,242,.92);
+    border: 2px solid rgba(190,140,75,.32); border-radius: 18px; padding: 10px 10px 10px 12px; }
+  .upg .uic { width: 58px; height: 58px; flex: none; border-radius: 15px; display: grid; place-items: center;
+    background: linear-gradient(#f7e3bd, #ecca8d); box-shadow: inset 0 2px 6px rgba(140,95,40,.3); }
+  .upg .uic svg { width: 46px; height: 46px; }
+  .upg .umain { flex: 1; min-width: 0; }
+  .upg h3 { margin: 0; font-size: 16px; font-weight: 900; color: #5a3410; }
+  .upg p { margin: 2px 0 5px; font-size: 12.5px; font-weight: 700; color: #94703f; line-height: 1.35; }
+  .pips { display: flex; gap: 4px; }
+  .pips i { width: 22px; height: 7px; border-radius: 99px; background: rgba(150,100,50,.22); }
+  .pips i.on { background: linear-gradient(90deg, #ffb52e, #f08c00); box-shadow: 0 1px 3px rgba(200,120,0,.5); }
+  .buy { flex: none; min-height: 50px; min-width: 86px; flex-direction: column; gap: 1px; padding: 7px 10px; font-size: 15px; }
+  .buy .cost { display: inline-flex; align-items: center; gap: 4px; font-size: 16px; }
+  .buy .cost svg { width: 17px; height: 17px; }
+  .buy small { font-size: 9.5px; letter-spacing: 1px; font-weight: 900; opacity: .85; }
+  .buy.maxed { background: linear-gradient(#bfe8d8, #8fd0b8); color: #0a5c4c; box-shadow: 0 3px 0 #5da88d; }
+  .upg.cant .buy { filter: grayscale(.55) opacity(.75); }
+  .upg.flash { animation: upgflash .6s ease; }
+  @keyframes upgflash { 30% { background: #ffe6a8; transform: scale(1.025); } }
+
+  .days-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .daybtn { border-radius: 17px; padding: 10px 4px 8px; min-height: 78px; background: linear-gradient(#fff3da, #f0d29c);
+    box-shadow: 0 3px 0 #c98f3d, inset 0 1px 0 #fff, inset 0 0 0 2px rgba(180,125,60,.3); }
+  .daybtn b { display: block; font-size: 19px; font-weight: 900; color: #5a3410; }
+  .daybtn small { font-size: 9.5px; font-weight: 900; letter-spacing: 1px; color: #a07a45; }
+  .daybtn .dstars { display: flex; justify-content: center; gap: 1px; margin-top: 3px; min-height: 17px; }
+  .daybtn .dstars svg { width: 17px; height: 17px; }
+  .daybtn .dstars .dim { filter: grayscale(1) opacity(.3); }
+  .daybtn.locked { filter: grayscale(.8) opacity(.62); }
+  .daybtn.current { box-shadow: 0 3px 0 #076a5e, inset 0 0 0 3px #0f9b8a; }
+  .how-step { display: flex; gap: 13px; align-items: center; text-align: left; padding: 10px 4px; }
+  .how-step + .how-step { border-top: 2px dashed rgba(180,130,70,.3); }
+  .how-step .hic { width: 62px; height: 62px; flex: none; display: grid; place-items: center; }
+  .how-step .hic svg { width: 58px; height: 58px; }
+  .how-step h3 { margin: 0 0 2px; font-size: 16.5px; font-weight: 900; color: #5a3410; }
+  .how-step p { margin: 0; font-size: 13.5px; font-weight: 700; color: #94703f; line-height: 1.42; }
+  .card .wallet { display: inline-flex; margin-bottom: 13px; font-size: 17px; }
+  #toast { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 20px); z-index: 200; opacity: 0;
+    background: rgba(40,22,8,.95); color: #ffe9bd; font-weight: 800; font-size: 14px; padding: 11px 18px; border-radius: 999px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.45); pointer-events: none; transition: .25s; max-width: 92%; text-align: center; }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-height: 640px) {
+    .shelf { min-height: 80px; } .shelf .goods { height: 48px; } .shelf .goods .main { width: 47px; height: 47px; }
+    .shelf .goods .side { width: 31px; height: 31px; } .bubble { width: 54px; } .bubble .want { width: 37px; height: 37px; }
+    h1.logo { font-size: clamp(34px, 9vw, 48px); } #btnPlay { min-height: 52px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .customer.urgent .bubble, .shelf.tutorial, #timePill.low { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <!-- ================= MENU ================= -->
+  <section id="menuScreen" aria-label="Dukaan Dash menu">
+    <div class="menu-top">
+      <span class="pill" id="menuStars"></span>
+      <span class="pill" id="menuCoins"></span>
+    </div>
+    <div class="titlewrap">
+      <h1 class="logo">DUKAAN <span class="dash">DASH</span></h1>
+      <p class="tagline">Run your mini store, <b>serve fast</b>, grow rich!</p>
+    </div>
+    <div id="storefront" aria-hidden="true"></div>
+    <div class="menu-panel">
+      <button class="btn coral" id="btnPlay" disabled></button>
+      <div class="menu-row">
+        <button class="btn" id="btnUpgrades"></button>
+        <button class="btn" id="btnDays"></button>
+        <button class="btn ghost" id="btnHelp"></button>
+      </div>
+      <div class="menu-foot">
+        <span class="progress-note" id="menuNote"></span>
+        <button class="switch" id="vibSwitch" role="switch" aria-checked="true" disabled><span>Vibration</span><span class="track"></span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME ================= -->
+  <section id="gameScreen" class="hidden" aria-label="Dukaan Dash shop">
+    <div class="hud">
+      <div class="hud-row">
+        <button class="icon-btn" id="btnPause" aria-label="Pause"></button>
+        <span class="pill" id="dayPill">Day 1</span>
+        <span id="hearts" aria-label="Hearts"></span>
+        <span class="spacer"></span>
+        <span class="pill" id="coinPill"></span>
+      </div>
+      <div class="hud-row">
+        <div class="goalwrap">
+          <div class="bar" role="progressbar" aria-label="Day coin goal"><div class="fill" id="goalFill"></div><div class="bartext" id="goalText"></div></div>
+        </div>
+        <span class="pill" id="timePill"></span>
+      </div>
+    </div>
+    <div class="scene" id="scene">
+      <div class="walldots"></div>
+      <div id="shopWindow"></div>
+      <div class="backshelf left" id="backL"></div>
+      <div class="backshelf right" id="backR"></div>
+      <div id="decorLayer"></div>
+      <div class="floor"></div>
+      <div class="rug"></div>
+      <div class="staff" id="keeper"></div>
+      <div class="staff hidden" id="helperEl"></div>
+      <div class="counter-back"></div>
+      <div id="till"></div>
+      <div id="plantL"></div>
+      <div id="crateR"></div>
+      <div id="awning"></div>
+      <div id="customers"></div>
+      <div id="comboBadge" class="hidden"></div>
+      <div id="hintBar" class="hidden"></div>
+    </div>
+    <div class="shelves" id="shelves"></div>
+  </section>
+
+  <div id="modal" class="hidden"></div>
+  <div id="toast" role="status"></div>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   DUKAAN DASH — a cozy idle shop game.
+   Customers queue at your mini store; tap the shelf they are dreaming
+   of before their patience runs out. Coins buy new counters, a helper
+   who serves (and earns) while you are away, bigger tips and a shop
+   that visibly gets prettier. 15 days, then endless.
+
+   Original code, art and sound. One file, no assets but the optional
+   YouTube Playables SDK, which the game also runs happily without.
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const SAVE_KEY = "dukaan-dash-save-v1";
+const TOTAL_DAYS = 15;
+
+/* ---------------- YouTube Playables bridge ---------------- */
+const inYT = () => typeof ytgame !== "undefined" && !!ytgame.IN_PLAYABLES_ENV;
+function ytCall(fn) { try { if (inYT()) fn(); } catch (e) { /* an SDK hiccup must never break the shop */ } }
+let saveReady = false, sdkPaused = false, audioOn = true, adBusy = false, pendingInterstitial = false;
+
+/* ---------------- products, days, upgrades ---------------- */
+const PRODUCTS = [
+  { id: "bread",  name: "Bread",  price: 8,  unlock: 0,    weight: 3.0 },
+  { id: "milk",   name: "Milk",   price: 10, unlock: 0,    weight: 3.0 },
+  { id: "apple",  name: "Apples", price: 13, unlock: 120,  weight: 2.6 },
+  { id: "cake",   name: "Cake",   price: 19, unlock: 320,  weight: 2.1 },
+  { id: "teddy",  name: "Toys",   price: 26, unlock: 700,  weight: 1.7 },
+  { id: "flower", name: "Flowers",price: 34, unlock: 1300, weight: 1.4 }
+];
+const UPGRADES = {
+  speed:  { name: "Swift Hands",   costs: [100, 240, 500, 950],
+            desc: l => l >= 4 ? "Shelves restock in a blink." : "Shelves restock faster after every serve." },
+  tips:   { name: "Tip Jar",       costs: [80, 200, 420, 800],
+            desc: l => l >= 4 ? "Customers tip like royalty." : "Happy customers leave 25% bigger tips." },
+  helper: { name: "Helper Chotu",  costs: [250, 550, 1100, 2000],
+            desc: l => l === 0 ? "Hire Chotu — he serves customers by himself and earns coins while you are away."
+                     : l >= 4 ? "Chotu is basically a whirlwind now." : "Chotu serves faster and earns more while you are away." },
+  decor:  { name: "Shop Makeover", costs: [150, 380, 800, 1500],
+            desc: l => ["Bunting and warm lamps. Everything sells for 10% more.",
+                        "Plants and a fresh awning. Another 10% on every price.",
+                        "String lights! The whole street glows. +10% prices.",
+                        "A golden sign fit for a tycoon. +10% prices.",
+                        "The prettiest dukaan on the street."][l] }
+};
+const HELPER_EVERY = [0, 7, 5.5, 4.2, 3.2];       // seconds between helper serves
+const OFFLINE_PER_MIN = l => 0.7 * l;              // helper coins per minute away
+const OFFLINE_CAP_MIN = 8 * 60;
+
+function dayConfig(day) {
+  const d = Math.min(day, 22); // endless keeps tightening, then levels off
+  return {
+    day,
+    endless: day > TOTAL_DAYS,
+    duration: 60 + 2 * (Math.min(day, TOTAL_DAYS) - 1) + (day > TOTAL_DAYS ? 6 : 0),
+    goal: Math.round((330 + 85 * (d - 1)) / 5) * 5,
+    spawnEvery: Math.max(0.95, 1.75 - 0.05 * (d - 1)),
+    patience: Math.max(8.5, 15 - 0.32 * (d - 1)),
+    maxQueue: day < 5 ? 3 : 4
+  };
+}
+
+/* ---------------- save data ---------------- */
+function freshSave() {
+  return { v: 1, coins: 0, totalCoins: 0, day: 1, endlessDay: TOTAL_DAYS + 1, completed: false,
+           stars: {}, unlocked: 2, up: { speed: 0, tips: 0, helper: 0, decor: 0 },
+           vibration: true, lastSeen: 0, wins: 0, servedTotal: 0, seenTutorial: false };
+}
+let S = freshSave();
+function sanitize(p) {
+  const o = freshSave();
+  if (!p || typeof p !== "object") return o;
+  o.coins = Math.max(0, p.coins | 0);
+  o.totalCoins = Math.max(o.coins, p.totalCoins | 0);
+  o.day = clamp(p.day | 0 || 1, 1, TOTAL_DAYS);
+  o.endlessDay = Math.max(TOTAL_DAYS + 1, p.endlessDay | 0 || TOTAL_DAYS + 1);
+  o.completed = !!p.completed;
+  o.unlocked = clamp(p.unlocked | 0 || 2, 2, PRODUCTS.length);
+  for (const k in o.up) o.up[k] = clamp((p.up && p.up[k]) | 0, 0, 4);
+  for (let i = 1; i <= TOTAL_DAYS; i++) if (p.stars && p.stars[i]) o.stars[i] = clamp(p.stars[i] | 0, 1, 3);
+  o.vibration = typeof p.vibration === "boolean" ? p.vibration : true; // old saves default on
+  o.lastSeen = +p.lastSeen || 0;
+  o.wins = Math.max(0, p.wins | 0);
+  o.servedTotal = Math.max(0, p.servedTotal | 0);
+  o.seenTutorial = !!p.seenTutorial;
+  if (o.stars[TOTAL_DAYS]) o.completed = true;
+  // a finished day always opens the next one, whatever an older save claimed
+  for (let i = 1; i < TOTAL_DAYS; i++) if (o.stars[i]) o.day = Math.max(o.day, Math.min(TOTAL_DAYS, i + 1));
+  return o;
+}
+function save() {
+  if (!saveReady) return; // never save before the initial load has finished
+  S.lastSeen = Date.now();
+  if (inYT()) ytCall(() => ytgame.game.saveData(JSON.stringify(S)));
+  else { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {} }
+}
+async function loadSave() {
+  if (inYT()) {
+    try {
+      const data = await ytgame.game.loadData(); // must resolve before any saveData
+      if (data) S = sanitize(typeof data === "string" ? JSON.parse(data) : data);
+    } catch (e) {}
+    ytCall(() => { audioOn = ytgame.system.isAudioEnabled(); });
+    ytCall(() => ytgame.system.onAudioEnabledChange(on => {
+      audioOn = on;
+      if (!on && AC) AC.suspend(); else if (on && AC && !sdkPaused) AC.resume();
+    }));
+    // Playables pause/resume only — no Page Visibility API in this build.
+    ytCall(() => ytgame.system.onPause(() => { sdkPaused = true; if (AC) AC.suspend(); }));
+    ytCall(() => ytgame.system.onResume(() => { sdkPaused = false; lastT = performance.now(); if (AC && audioOn) AC.resume(); }));
+  } else {
+    try { const s = localStorage.getItem(SAVE_KEY); if (s) S = sanitize(JSON.parse(s)); } catch (e) {}
+  }
+  saveReady = true;
+}
+const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
+function buzz(pattern) {
+  if (S.vibration === false) return;
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+}
+
+/* Ads: an interstitial only at a natural break (leaving the day-complete
+   card after every 3rd completed day); the 2x bonus is a rewarded ad
+   inside YouTube and free everywhere else. */
+async function maybeInterstitial() {
+  if (!pendingInterstitial || adBusy) return;
+  pendingInterstitial = false;
+  if (!inYT()) return;
+  adBusy = true;
+  try { await ytgame.ads.requestInterstitialAd(); } catch (e) {}
+  adBusy = false;
+}
+
+/* ---------------- audio (generated, no files) ---------------- */
+let AC = null;
+function audio() {
+  if (!audioOn) return null;
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC.state === "suspended" && !sdkPaused) AC.resume();
+  return AC;
+}
+function tone(f, dur, o) {
+  const ac = audio(); if (!ac) return;
+  o = o || {};
+  const t = ac.currentTime + (o.at || 0);
+  const osc = ac.createOscillator(), g = ac.createGain();
+  osc.type = o.type || "sine";
+  osc.frequency.setValueAtTime(f, t);
+  if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t + dur);
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(o.vol || 0.16, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  osc.connect(g).connect(ac.destination);
+  osc.start(t); osc.stop(t + dur + 0.05);
+}
+const sfx = {
+  click: () => tone(620, .09, { type: "triangle", vol: .10, slide: 840 }),
+  pop:   () => tone(300, .13, { type: "triangle", vol: .18, slide: 720 }),
+  coin:  n => { const b = 1180 + Math.min(n || 0, 10) * 55; tone(b, .1, { vol: .13 }); tone(b * 1.5, .17, { vol: .11, at: .045 }); },
+  wrong: () => tone(165, .16, { type: "square", vol: .05, slide: 130 }),
+  leave: () => { tone(420, .2, { type: "triangle", vol: .12, slide: 240 }); tone(300, .26, { type: "triangle", vol: .10, at: .1, slide: 180 }); },
+  buy:   () => [660, 880, 1174].forEach((f, i) => tone(f, .16, { type: "triangle", vol: .13, at: i * .06 })),
+  deny:  () => tone(190, .15, { type: "square", vol: .05 }),
+  bell:  () => { tone(1568, .35, { vol: .09 }); tone(2093, .3, { vol: .05, at: .02 }); },
+  win:   () => [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, .3, { type: "triangle", vol: .14, at: i * .09 })),
+  star:  i => tone(880 + i * 220, .32, { vol: .13 }),
+  fail:  () => [392, 330, 262].forEach((f, i) => tone(f, .28, { type: "triangle", vol: .12, at: i * .13 })),
+  fanfare: () => [523,659,784,1046,784,1046,1318,1568].forEach((f,i)=>tone(f,.34,{type:"triangle",vol:.14,at:i*.11}))
+};
+
+/* =====================================================================
+   ART — every drawing is original vector art built in code.
+   ===================================================================== */
+const INK = "#5b3a29";
+function productSVG(id) {
+  const o = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
+  const art = {
+    bread: `
+      <path d="M7 40 C7 26 17 15 32 15 C47 15 57 26 57 40 C57 48 52 52 45 52 L19 52 C12 52 7 48 7 40Z" fill="#e8a54b" ${o}/>
+      <path d="M9 38 C11 27 19 18 32 18 C45 18 53 27 55 38 C46 33 18 33 9 38Z" fill="#f4c06a"/>
+      <g stroke="#fff0d2" stroke-width="4.4" stroke-linecap="round"><path d="M18 27 l7 -5"/><path d="M30 24 l7 -5"/><path d="M42 27 l7 -5"/></g>
+      <g stroke="#c47f2c" stroke-width="1.6" stroke-linecap="round"><path d="M18 29 l7 -5"/><path d="M30 26 l7 -5"/><path d="M42 29 l7 -5"/></g>
+      <ellipse cx="32" cy="52" rx="19" ry="3" fill="#c47f2c" opacity=".45"/>`,
+    milk: `
+      <path d="M26 14 L38 14 L38 22 C44 26 47 31 47 39 L47 54 C47 58 44 60 40 60 L24 60 C20 60 17 58 17 54 L17 39 C17 31 20 26 26 22Z" fill="#fffdf6" ${o}/>
+      <rect x="24.5" y="5" width="15" height="10" rx="3" fill="#3d9bc4" ${o}/>
+      <path d="M28 5 v10 M32 5 v10 M36 5 v10" stroke="#2a7a9e" stroke-width="1.8"/>
+      <path d="M17 38 C24 34 40 34 47 38 L47 52 C40 48 24 48 17 52Z" fill="#3d9bc4"/>
+      <circle cx="32" cy="43.5" r="7" fill="#fffdf6"/>
+      <path d="M32 38.5 C35 42 36 44 36 46 C36 48.6 34.2 50 32 50 C29.8 50 28 48.6 28 46 C28 44 29 42 32 38.5Z" fill="#3d9bc4"/>
+      <path d="M22 26 C20.5 30 20 34 20 40" fill="none" stroke="#cfe9f2" stroke-width="3.4" stroke-linecap="round"/>`,
+    apple: `
+      <path d="M32 22 C34 15 39 11 45 11" fill="none" stroke="#6e451f" stroke-width="3.6" stroke-linecap="round"/>
+      <path d="M36 17 C36 8 44 4 52 6 C52 15 44 20 36 17Z" fill="#4da653" ${o}/>
+      <path d="M38 15 C43 11 47 9 50 8" fill="none" stroke="#2f7036" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M32 24 C26 18 13 20 10 31 C7 43 16 58 24 58 C28 58 29 56 32 56 C35 56 36 58 40 58 C48 58 57 43 54 31 C51 20 38 18 32 24Z" fill="#e63b2e" ${o}/>
+      <path d="M32 24 C38 18 51 20 54 31 C56 39 53 49 47 55 C52 42 48 27 32 24Z" fill="#c6281c" opacity=".65"/>
+      <ellipse cx="20" cy="33" rx="4.4" ry="8" fill="#ffb3a0" transform="rotate(18 20 33)"/>
+      <circle cx="17" cy="46" r="2.2" fill="#ff8a75"/>`,
+    cake: `
+      <ellipse cx="32" cy="56" rx="25" ry="5" fill="#cfe3ea" ${o}/>
+      <path d="M11 32 L11 50 C11 54 20 56 32 56 C44 56 53 54 53 50 L53 32Z" fill="#f7c8d8" ${o}/>
+      <path d="M11 42 C18 45 46 45 53 42 L53 47 C46 50 18 50 11 47Z" fill="#fff3f7"/>
+      <ellipse cx="32" cy="32" rx="21" ry="7.5" fill="#fff3f7" ${o}/>
+      <path d="M11 32 C11 40 17 36 18 41 C19 46 25 44 26 39 C27 35 32 38 34 42 C36 46 41 44 42 39 C43 35 48 38 49 41 C50 44 53 40 53 32 C46 37 18 37 11 32Z" fill="#fff3f7"/>
+      <g><circle cx="20" cy="29" r="2" fill="#3d9bc4"/><circle cx="28" cy="34" r="2" fill="#f2c14e"/><circle cx="42" cy="34" r="2" fill="#4da653"/><circle cx="47" cy="29" r="2" fill="#f45b3c"/></g>
+      <path d="M32 22 C33 16 37 13 41 12" fill="none" stroke="#2f7036" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="32" cy="25" r="7" fill="#d81f3c" ${o}/><circle cx="29.5" cy="22.5" r="2.2" fill="#ffb3c0"/>`,
+    teddy: `
+      <circle cx="16" cy="15" r="8.5" fill="#b07a45" ${o}/><circle cx="48" cy="15" r="8.5" fill="#b07a45" ${o}/>
+      <circle cx="16" cy="15" r="4" fill="#e8c39a"/><circle cx="48" cy="15" r="4" fill="#e8c39a"/>
+      <ellipse cx="14" cy="47" rx="7" ry="10" fill="#b07a45" ${o} transform="rotate(24 14 47)"/>
+      <ellipse cx="50" cy="47" rx="7" ry="10" fill="#b07a45" ${o} transform="rotate(-24 50 47)"/>
+      <ellipse cx="32" cy="47" rx="15" ry="13" fill="#c08a52" ${o}/>
+      <ellipse cx="32" cy="49" rx="9" ry="8.5" fill="#e8c39a"/>
+      <ellipse cx="19" cy="59" rx="8" ry="5" fill="#b07a45" ${o}/><ellipse cx="45" cy="59" rx="8" ry="5" fill="#b07a45" ${o}/>
+      <circle cx="32" cy="24" r="15" fill="#c08a52" ${o}/>
+      <ellipse cx="32" cy="29.5" rx="8" ry="6" fill="#e8c39a"/>
+      <path d="M28.5 27.5 C30 25.8 34 25.8 35.5 27.5 C35 30 29 30 28.5 27.5Z" fill="#5b3a29"/>
+      <path d="M32 30 L32 32.5 M32 32.5 C30 34.5 27.5 34 26.5 33 M32 32.5 C34 34.5 36.5 34 37.5 33" fill="none" stroke="#5b3a29" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="25" cy="22" r="2.3" fill="#33231a"/><circle cx="39" cy="22" r="2.3" fill="#33231a"/>
+      <circle cx="25.8" cy="21.2" r=".8" fill="#fff"/><circle cx="39.8" cy="21.2" r=".8" fill="#fff"/>
+      <path d="M32 38 L24 33 L24 43Z M32 38 L40 33 L40 43Z" fill="#e63b5e" ${o}/><circle cx="32" cy="38" r="3.4" fill="#c6284c" ${o}/>`,
+    flower: `
+      <path d="M22 36 L42 36 L37 60 C36.6 62 27.4 62 27 60Z" fill="#f2c14e" ${o}/>
+      <path d="M22 36 L42 36 L40.5 44 L23.5 44Z" fill="#e63b5e"/>
+      <path d="M27 50 L37 50" stroke="#c98f3d" stroke-width="2.4" stroke-linecap="round"/>
+      <g stroke="#2f7036" stroke-width="2.6" stroke-linecap="round"><path d="M32 38 L18 22"/><path d="M32 38 L32 16"/><path d="M32 38 L47 21"/></g>
+      <path d="M24 32 C16 34 12 28 13 22 C20 21 25 25 24 32Z" fill="#4da653" ${o}/>
+      <path d="M41 33 C49 35 53 29 52 23 C45 22 40 26 41 33Z" fill="#4da653" ${o}/>
+      ${flowerHead(17, 17, 10, "#f279b0", "#e63b8a")}${flowerHead(47, 15, 9.5, "#a78bfa", "#7c4dd9")}${flowerHead(32, 12, 11, "#ff9a3c", "#f45b3c")}`
+  };
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${art[id] || ""}</svg>`;
+}
+function flowerHead(x, y, r, c1, c2) {
+  let petals = "";
+  for (let i = 0; i < 6; i++) {
+    const a = i * 60;
+    petals += `<ellipse cx="${x}" cy="${y - r * .62}" rx="${r * .46}" ry="${r * .68}" fill="${c1}" stroke="${c2}" stroke-width="1.6" transform="rotate(${a} ${x} ${y})"/>`;
+  }
+  return petals + `<circle cx="${x}" cy="${y}" r="${r * .42}" fill="#ffd166" stroke="#d99a16" stroke-width="1.8"/>
+    <g fill="#d99a16"><circle cx="${x-2.4}" cy="${y-1}" r="1.1"/><circle cx="${x+2.6}" cy="${y+1.4}" r="1.1"/><circle cx="${x+.4}" cy="${y-2.8}" r="1"/></g>`;
+}
+const ICONS = {
+  coin: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffb52e" stroke="#c47f00" stroke-width="2"/><circle cx="12" cy="12" r="7" fill="#ffd166" stroke="#e09c00" stroke-width="1.6"/><path d="M12 7.2 v9.6 M14.6 9.3 c-.7-1-4.5-1-5.2.4 -.6 1.3.8 2 2.6 2.3 1.9.3 3.2.9 2.6 2.2 -.7 1.5-4.6 1.4-5.4.2" fill="none" stroke="#b87400" stroke-width="1.9" stroke-linecap="round"/></svg>`,
+  star: `<svg viewBox="0 0 24 24"><path d="M12 2.2 l2.9 6.2 6.8.8 -5 4.6 1.3 6.7 -6-3.3 -6 3.3 1.3-6.7 -5-4.6 6.8-.8Z" fill="#ffb52e" stroke="#c47f00" stroke-width="1.7" stroke-linejoin="round"/><path d="M12 4.6 l2.1 4.5 4.9.6 -3.6 3.3 1 4.8 -4.4-2.4 -4.4 2.4 1-4.8 -3.6-3.3 4.9-.6Z" fill="#ffd166"/></svg>`,
+  heart: `<svg viewBox="0 0 24 24"><path d="M12 20.5 C6 16 2.8 12.6 2.8 8.9 C2.8 5.8 5.1 3.6 8 3.6 C9.7 3.6 11.2 4.4 12 5.7 C12.8 4.4 14.3 3.6 16 3.6 C18.9 3.6 21.2 5.8 21.2 8.9 C21.2 12.6 18 16 12 20.5Z" fill="#f4483c" stroke="#a81f14" stroke-width="1.7"/><ellipse cx="7.6" cy="8" rx="2" ry="2.8" fill="#ff9a8a" transform="rotate(24 7.6 8)"/></svg>`,
+  lock: `<svg viewBox="0 0 24 24"><path d="M7 10 V7.5 a5 5 0 0 1 10 0 V10" fill="none" stroke="#7a5527" stroke-width="2.6"/><rect x="4.5" y="10" width="15" height="10.5" rx="3" fill="#ffb52e" stroke="#b87400" stroke-width="1.8"/><circle cx="12" cy="14.6" r="2" fill="#7a4a00"/><path d="M12 15.5 v2.4" stroke="#7a4a00" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  clock: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#fff6e0" stroke="#b57f34" stroke-width="2.2"/><path d="M12 6.5 V12 l4 2.6" fill="none" stroke="#5a3a16" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="12" r="1.6" fill="#f45b3c"/></svg>`,
+  pause: `<svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.4" height="14" rx="2" fill="#5a3a16"/><rect x="13.6" y="5" width="4.4" height="14" rx="2" fill="#5a3a16"/></svg>`,
+  play: `<svg viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M7 4.5 C7 3.4 8.2 2.7 9.2 3.2 L19.5 10.2 C20.5 10.9 20.5 13.1 19.5 13.8 L9.2 20.8 C8.2 21.3 7 20.6 7 19.5Z" fill="#fff"/></svg>`,
+  bolt: `<svg viewBox="0 0 64 64"><path d="M37 4 L13 36 L29 36 L24 60 L51 26 L34 26Z" fill="#ffd166" stroke="#c47f00" stroke-width="3" stroke-linejoin="round"/><path d="M37 10 L20 32 L31 32 L28 50 L44 29 L32 29Z" fill="#ffe08a"/></svg>`,
+  jar: `<svg viewBox="0 0 64 64"><path d="M18 20 L46 20 L50 34 C52 47 45 59 32 59 C19 59 12 47 14 34Z" fill="#bde6f5" stroke="#5b8aa0" stroke-width="2.6" stroke-linejoin="round"/><path d="M16 40 C24 35 40 35 48 40 C47 51 41 57 32 57 C23 57 17 51 16 40Z" fill="#ffb52e"/><g><circle cx="25" cy="45" r="5.5" fill="#ffd166" stroke="#c47f00" stroke-width="1.8"/><circle cx="38" cy="49" r="5.5" fill="#ffd166" stroke="#c47f00" stroke-width="1.8"/><circle cx="33" cy="40" r="4.6" fill="#ffe08a" stroke="#c47f00" stroke-width="1.6"/></g><rect x="15" y="15" width="34" height="7" rx="3.5" fill="#f45b3c" stroke="#a81f14" stroke-width="2.2"/><circle cx="32" cy="8" r="7" fill="#ffd166" stroke="#c47f00" stroke-width="2.2"/><path d="M32 4.5 v7" stroke="#b87400" stroke-width="2" stroke-linecap="round"/></svg>`,
+  paint: `<svg viewBox="0 0 64 64"><path d="M40 5 L57 22 L35 44 L18 27Z" fill="#0f9b8a" stroke="#064e45" stroke-width="2.6" stroke-linejoin="round"/><path d="M18 27 L35 44 L29 50 L12 33Z" fill="#d9d9d9" stroke="#8a8a8a" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 33 L29 50 C26 57 18 61 8 60 C12 52 10 42 12 33Z" fill="#f45b3c" stroke="#a81f14" stroke-width="2.4" stroke-linejoin="round"/><circle cx="50" cy="48" r="5" fill="#f45b3c"/><circle cx="56" cy="57" r="3" fill="#ffb52e"/></svg>`,
+  tv: `<svg viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13.5" rx="3.5" fill="rgba(255,255,255,.25)" stroke="#fff" stroke-width="2"/><path d="M10 9.3 L15.5 12.3 L10 15.3Z" fill="#fff"/></svg>`,
+  calendar: `<svg viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="15.5" rx="3" fill="#fff6e0" stroke="#b57f34" stroke-width="2"/><path d="M3.5 10 h17" stroke="#b57f34" stroke-width="2"/><rect x="3.5" y="5.5" width="17" height="4.5" rx="2.2" fill="#f45b3c"/><g fill="#d9a75a"><circle cx="8" cy="14" r="1.5"/><circle cx="12" cy="14" r="1.5"/><circle cx="16" cy="14" r="1.5"/><circle cx="8" cy="17.8" r="1.5"/><circle cx="12" cy="17.8" r="1.5" fill="#0f9b8a"/></g></svg>`,
+  wrench: `<svg viewBox="0 0 24 24"><path d="M15.5 3.5 a5.5 5.5 0 0 0 -7 7 L3 16 a3.2 3.2 0 1 0 5 5 l5.5-5.5 a5.5 5.5 0 0 0 7-7 L16.8 12 13 10.8 11.8 7Z" fill="#8fb6c9" stroke="#4d7285" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+  help: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#0f9b8a" stroke="#064e45" stroke-width="2"/><path d="M9.2 9.2 C9.2 7 10.5 5.8 12.2 5.8 C13.9 5.8 15.2 7 15.2 8.7 C15.2 11.2 12 11.3 12 13.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.6" fill="#fff"/></svg>`
+};
+
+/* ---- people: a hand-tuned cast, all drawn the same cozy way ---- */
+const CAST = [
+  { skin:"#f2c19b", hair:"#3a2618", style:"short", shirt:"#3d9bc4", pants:"#33506b" },
+  { skin:"#c68652", hair:"#201409", style:"bun",   shirt:"#f279b0", pants:"#7c3a63" },
+  { skin:"#8d5524", hair:"#160d06", style:"curly", shirt:"#f2c14e", pants:"#33506b" },
+  { skin:"#f2c19b", hair:"#8a4b1d", style:"long",  shirt:"#4da653", pants:"#2f5c3a", glasses:1 },
+  { skin:"#e0ac69", hair:"#d9d9d9", style:"bun",   shirt:"#a78bfa", pants:"#4a3a7a", glasses:1, elder:1 },
+  { skin:"#c68652", hair:"#0f9b8a", style:"scarf", shirt:"#0f9b8a", pants:"#0a5c50" },
+  { skin:"#f7d3b0", hair:"#e63b3c", style:"cap",   shirt:"#f45b3c", pants:"#33506b", kid:1 },
+  { skin:"#8d5524", hair:"#201409", style:"short", shirt:"#fff3da", pants:"#6b4f30", beard:1 },
+  { skin:"#e0ac69", hair:"#3a2618", style:"long",  shirt:"#ff9a3c", pants:"#8f4a14" },
+  { skin:"#f2c19b", hair:"#5a3a6b", style:"curly", shirt:"#2ec4b0", pants:"#14424d" },
+  { skin:"#c68652", hair:"#f2c14e", style:"cap",   shirt:"#3d9bc4", pants:"#243b53", kid:1 },
+  { skin:"#e0ac69", hair:"#c9c9c9", style:"short", shirt:"#7a8a99", pants:"#3d4652", glasses:1, beard:1, elder:1 }
+];
+function personSVG(c, opts) {
+  opts = opts || {};
+  const o = `stroke="rgba(70,40,18,.55)" stroke-width="2" stroke-linejoin="round"`;
+  let behind = "", hairTop = "";
+  if (c.style === "long") behind = `<path d="M24 34 C20 62 22 82 27 92 L73 92 C78 82 80 62 76 34 C70 14 30 14 24 34Z" fill="${c.hair}"/>`;
+  if (c.style === "scarf") behind = `<path d="M22 40 C20 70 26 88 32 96 L68 96 C74 88 80 70 78 40 C74 16 26 16 22 40Z" fill="${c.hair}"/>`;
+  if (c.style === "short") hairTop = `<path d="M25 44 C22 22 34 13 50 13 C66 13 78 22 75 44 C70 30 62 26 52 27 C40 28 30 30 25 44Z" fill="${c.hair}"/>`;
+  if (c.style === "bun") hairTop = `<circle cx="50" cy="10" r="9.5" fill="${c.hair}"/><path d="M25 46 C21 22 34 12 50 12 C66 12 79 22 75 46 C72 30 64 24 50 24 C36 24 28 30 25 46Z" fill="${c.hair}"/>`;
+  if (c.style === "curly") {
+    let curls = "";
+    [[28,30,10],[36,18,11],[50,14,11],[64,18,11],[72,30,10],[26,42,8],[74,42,8]].forEach(p => curls += `<circle cx="${p[0]}" cy="${p[1]}" r="${p[2]}" fill="${c.hair}"/>`);
+    hairTop = curls;
+  }
+  if (c.style === "long") hairTop = `<path d="M24 48 C20 20 34 11 50 11 C66 11 80 20 76 48 C73 32 66 25 56 24 C58 30 56 34 52 35 C44 24 28 28 24 48Z" fill="${c.hair}"/>`;
+  if (c.style === "scarf") hairTop = `<path d="M23 50 C19 20 33 10 50 10 C67 10 81 20 77 50 C74 34 70 24 62 20 C54 16 40 16 34 21 C27 26 25 36 23 50Z" fill="${c.hair}"/>
+    <path d="M27 26 C36 15 64 15 73 26" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>`;
+  if (c.style === "cap") hairTop = `<path d="M25 38 C26 20 37 13 50 13 C63 13 74 20 75 38Z" fill="${c.hair}"/>
+    <path d="M20 38 L82 38 C86 38 86 45 80 45 L22 45 C16 45 15 38 20 38Z" fill="${c.hair}" opacity=".88"/><circle cx="50" cy="13" r="4" fill="#fff3da"/>`;
+  const beard = c.beard ? `<path d="M30 52 C30 70 40 78 50 78 C60 78 70 70 70 52 C64 62 58 64 50 64 C42 64 36 62 30 52Z" fill="${c.hair}"/>` : "";
+  const glasses = c.glasses ? `<g fill="rgba(200,235,250,.35)" stroke="#3d2c1a" stroke-width="2.4">
+      <circle cx="40" cy="47" r="9"/><circle cx="60" cy="47" r="9"/><path d="M49 46 h2 M31 44 l-6-3 M69 44 l6-3" fill="none"/></g>` : "";
+  const apron = opts.apron ? `<path d="M36 84 L64 84 L69 126 L31 126Z" fill="${opts.apron}" ${o}/>
+      <path d="M38 84 L34 74 M62 84 L66 74" stroke="${opts.apron}" stroke-width="5" stroke-linecap="round"/>
+      <rect x="42" y="106" width="16" height="13" rx="3" fill="rgba(255,255,255,.35)"/>
+      <circle cx="50" cy="94" r="5" fill="#ffd166" stroke="#c47f00" stroke-width="1.6"/>` : "";
+  const mouth = c.beard
+    ? `<path d="M44 65 C47 68 53 68 56 65" fill="none" stroke="#5b3a29" stroke-width="2.6" stroke-linecap="round"/>`
+    : `<path d="M43 60 C46 65 54 65 57 60 C54 62 46 62 43 60Z" fill="#8a3b2a"/><path d="M45.5 61.4 C48 62.4 52 62.4 54.5 61.4 L53.5 63 C50 64 50 64 46.5 63Z" fill="#fff"/>`;
+  return `<svg viewBox="0 0 100 152" aria-hidden="true">
+    ${behind}
+    <path d="M36 118 L34 144 L46 144 L48 122Z" fill="${c.pants}"/><path d="M64 118 L66 144 L54 144 L52 122Z" fill="${c.pants}"/>
+    <ellipse cx="38" cy="147" rx="10" ry="4.6" fill="#3d2c1a"/><ellipse cx="62" cy="147" rx="10" ry="4.6" fill="#3d2c1a"/>
+    <path d="M26 82 C16 88 13 102 17 112 C20 118 27 117 29 110 L32 92Z" fill="${c.shirt}" ${o}/>
+    <path d="M74 82 C84 88 87 102 83 112 C80 118 73 117 71 110 L68 92Z" fill="${c.shirt}" ${o}/>
+    <circle cx="20" cy="114" r="6.5" fill="${c.skin}"/><circle cx="80" cy="114" r="6.5" fill="${c.skin}"/>
+    <path d="M28 76 C34 70 66 70 72 76 L76 122 C76 128 70 130 62 130 L38 130 C30 130 24 128 24 122Z" fill="${c.shirt}" ${o}/>
+    <path d="M28 76 C34 70 66 70 72 76 L73 86 C60 80 40 80 27 86Z" fill="rgba(255,255,255,.28)"/>
+    ${apron}
+    <rect x="44" y="64" width="12" height="12" rx="5" fill="${c.skin}"/>
+    <circle cx="24" cy="48" r="6" fill="${c.skin}"/><circle cx="76" cy="48" r="6" fill="${c.skin}"/>
+    <ellipse cx="50" cy="45" rx="26" ry="28" fill="${c.skin}"/>
+    ${beard}
+    <ellipse cx="33" cy="57" rx="6" ry="3.6" fill="#f49b7a" opacity=".65"/><ellipse cx="67" cy="57" rx="6" ry="3.6" fill="#f49b7a" opacity=".65"/>
+    <ellipse cx="40" cy="47" rx="3.4" ry="4.6" fill="#2a1a10"/><ellipse cx="60" cy="47" rx="3.4" ry="4.6" fill="#2a1a10"/>
+    <circle cx="41.4" cy="45" r="1.4" fill="#fff"/><circle cx="61.4" cy="45" r="1.4" fill="#fff"/>
+    <path d="M34 38 C37 35.5 43 35.5 46 38 M54 38 C57 35.5 63 35.5 66 38" fill="none" stroke="${c.elder ? "#9a9a9a" : "#4a2f1a"}" stroke-width="2.6" stroke-linecap="round"/>
+    <path d="M50 50 C48.5 54 48.5 56 51 57" fill="none" stroke="rgba(120,70,35,.6)" stroke-width="2" stroke-linecap="round"/>
+    ${mouth}${glasses}${hairTop}
+  </svg>`;
+}
+const KEEPER = { skin:"#c68652", hair:"#201409", style:"short", shirt:"#fff3da", pants:"#33506b", beard:1 };
+const HELPER = { skin:"#e0ac69", hair:"#3a2618", style:"curly", shirt:"#ffd166", pants:"#33506b", kid:1 };
+
+/* ---- shop scenery ---- */
+function awningSVG(decor, w, h) {
+  const cols = decor >= 2 ? ["#0f9b8a", "#fff3da"] : ["#f45b3c", "#fff3da"];
+  const n = 12, sw = w / n; let s = "";
+  for (let i = 0; i < n; i++) {
+    s += `<path d="M${i*sw} 0 L${(i+1)*sw} 0 L${(i+1)*sw} ${h*.62} A${sw/2} ${h*.38} 0 0 1 ${i*sw} ${h*.62}Z" fill="${cols[i%2]}"/>`;
+    s += `<path d="M${i*sw} 0 L${i*sw+sw*.28} 0 L${i*sw+sw*.28} ${h*.7} A${sw/2} ${h*.38} 0 0 1 ${i*sw} ${h*.62}Z" fill="rgba(0,0,0,.09)"/>`;
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${s}</svg>`;
+}
+function jarRow(seed) {
+  const cols = [["#f279b0","#e63b8a"],["#7ed957","#4da653"],["#ffb52e","#f08c00"],["#7ec8e3","#3d9bc4"],["#ff9a75","#f45b3c"],["#c4a6f5","#8b5fd9"]];
+  let s = "";
+  for (let r = 0; r < 3; r++) {
+    const y = 14 + r * 52;
+    for (let i = 0; i < 4; i++) {
+      const c = cols[(seed + r * 3 + i * 2) % cols.length], x = 14 + i * 40, tall = (i + r) % 2;
+      if (tall) s += `<rect x="${x+4}" y="${y+2}" width="20" height="38" rx="6" fill="${c[0]}" stroke="rgba(90,55,20,.4)" stroke-width="2"/>
+        <rect x="${x+2}" y="${y-3}" width="24" height="8" rx="3.5" fill="${c[1]}"/><rect x="${x+8}" y="${y+16}" width="12" height="13" rx="3" fill="rgba(255,250,238,.9)"/>`;
+      else s += `<path d="M${x+3} ${y+40} L${x+6} ${y+14} L${x+22} ${y+14} L${x+25} ${y+40}Z" fill="${c[0]}" stroke="rgba(90,55,20,.4)" stroke-width="2"/>
+        <rect x="${x+9}" y="${y+4}" width="10" height="11" rx="3" fill="${c[1]}"/><circle cx="${x+14}" cy="${y+28}" r="6" fill="rgba(255,250,238,.9)"/>`;
+    }
+    s += `<rect x="2" y="${y+40}" width="176" height="9" rx="3" fill="#8a5a2e"/><rect x="2" y="${y+40}" width="176" height="3.4" rx="1.7" fill="#b57a42"/>`;
+  }
+  return `<svg viewBox="0 0 180 172">${s}</svg>`;
+}
+function windowSVG(decor) {
+  return `<svg viewBox="0 0 160 150">
+    <path d="M14 146 L14 52 C14 20 40 6 80 6 C120 6 146 20 146 52 L146 146Z" fill="#8a5a2e"/>
+    <path d="M23 146 L23 54 C23 27 45 15 80 15 C115 15 137 27 137 54 L137 146Z" fill="#aee3ef"/>
+    <circle cx="112" cy="42" r="15" fill="#ffd166"/><circle cx="112" cy="42" r="21" fill="#ffd166" opacity=".3"/>
+    <g fill="#fff" opacity=".95"><ellipse cx="52" cy="40" rx="19" ry="8"/><ellipse cx="66" cy="34" rx="13" ry="7.5"/></g>
+    <path d="M23 146 L23 108 L48 92 L72 108 L72 146Z" fill="#e8a54b"/><path d="M18 110 L48 88 L78 110Z" fill="#b93a22"/>
+    <path d="M86 146 L86 116 L110 102 L137 116 L137 146Z" fill="#f2c8a0"/><path d="M82 118 L110 98 L142 118Z" fill="#0f7a6a"/>
+    <g fill="#5a7a8a"><rect x="40" y="116" width="13" height="17" rx="2"/><rect x="102" y="122" width="12" height="15" rx="2"/></g>
+    <path d="M80 15 L80 146 M23 84 L137 84" stroke="#8a5a2e" stroke-width="6"/>
+    ${decor >= 1 ? `<g><rect x="52" y="132" width="56" height="14" rx="4" fill="#b95f36"/>
+      ${[62,80,98].map((x,i)=>flowerHead(x,126,9,["#f279b0","#ff9a3c","#a78bfa"][i],["#e63b8a","#f45b3c","#7c4dd9"][i])).join("")}</g>` : ""}
+  </svg>`;
+}
+function tillSVG() {
+  return `<svg viewBox="0 0 80 72">
+    <rect x="18" y="2" width="44" height="26" rx="6" fill="#2c3e50" stroke="#16222e" stroke-width="2.4"/>
+    <rect x="23" y="7" width="34" height="16" rx="3" fill="#9be8c9"/>
+    <path d="M28 15 h8 M40 15 h4 M48 15 h5" stroke="#0a6a4c" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M10 68 L14 34 C14 30 18 28 24 28 L56 28 C62 28 66 30 66 34 L70 68Z" fill="#0f9b8a" stroke="#064e45" stroke-width="2.6"/>
+    <g fill="#fff3da">${[0,1,2,3].map(i=>[0,1].map(j=>`<rect x="${20+i*11}" y="${36+j*10}" width="8" height="7" rx="2"/>`).join("")).join("")}</g>
+    <rect x="8" y="60" width="64" height="10" rx="4" fill="#076a5e"/><rect x="32" y="63" width="16" height="4" rx="2" fill="#ffd166"/>
+  </svg>`;
+}
+function plantSVG() {
+  let leaves = "";
+  [[30,8,-8],[14,20,-42],[46,18,38],[20,4,-24],[42,2,20]].forEach(p => {
+    leaves += `<path d="M30 52 C${p[0]-8} 34 ${p[0]-4} ${p[1]+12} ${p[0]} ${p[1]} C${p[0]+10} ${p[1]+14} ${p[0]+6} 36 30 52Z" fill="#3d8f47" stroke="#256b30" stroke-width="1.8"/>`;
+  });
+  return `<svg viewBox="0 0 60 82">${leaves}<path d="M13 54 L47 54 L42 80 L18 80Z" fill="#c9663c" stroke="#8f3f1d" stroke-width="2.2"/>
+    <rect x="10" y="48" width="40" height="10" rx="4" fill="#e07a4a" stroke="#8f3f1d" stroke-width="2.2"/></svg>`;
+}
+function crateSVG() {
+  return `<svg viewBox="0 0 76 66">
+    <g>${[16,34,52].map(x=>`<g transform="translate(${x-13} -6) scale(.42)">${productSVG("apple").replace(/<\/?svg[^>]*>/g,"")}</g>`).join("")}</g>
+    <path d="M6 26 L70 26 L66 64 L10 64Z" fill="#b57a42" stroke="#7d5124" stroke-width="2.6"/>
+    <path d="M8 38 L68 38 M9 51 L67 51" stroke="#7d5124" stroke-width="3"/>
+    <path d="M20 26 L18 64 M38 26 L38 64 M56 26 L58 64" stroke="rgba(125,81,36,.55)" stroke-width="2.6"/>
+    <rect x="4" y="21" width="68" height="9" rx="3.5" fill="#8a5a2e"/></svg>`;
+}
+function decorSVG(decor) {
+  /* The makeover, layer by layer: bunting + lamps, then plants,
+     then string lights, then the golden sign. */
+  let s = "";
+  if (decor >= 1) {
+    const cols = ["#f45b3c","#ffd166","#0f9b8a","#f279b0","#3d9bc4"];
+    [0, 1].forEach(side => {
+      const x0 = side ? 300 : 6, x1 = side ? 514 : 220;
+      s += `<path d="M${x0} 40 Q${(x0+x1)/2} 86 ${x1} 44" fill="none" stroke="rgba(90,55,20,.6)" stroke-width="2.4"/>`;
+      for (let i = 0; i < 6; i++) {
+        const t = (i + .5) / 6, x = x0 + (x1 - x0) * t, y = 40 + (44 - 40) * t + Math.sin(t * Math.PI) * 30;
+        s += `<path d="M${x-11} ${y-2} L${x+11} ${y-2} L${x} ${y+20}Z" fill="${cols[(i+side*2)%5]}" stroke="rgba(90,55,20,.35)" stroke-width="1.6"/>`;
+      }
+    });
+    [130, 390].forEach(x => {
+      s += `<path d="M${x} 30 L${x} 62" stroke="#5a3a16" stroke-width="3"/>
+        <circle cx="${x}" cy="82" r="30" fill="#ffd166" opacity=".28"/>
+        <path d="M${x-20} 84 L${x-9} 60 L${x+9} 60 L${x+20} 84Z" fill="#0f7a6a" stroke="#064e45" stroke-width="2.2"/>
+        <circle cx="${x}" cy="88" r="8" fill="#ffe6a8"/>`;
+    });
+  }
+  if (decor >= 3) {
+    s += `<path d="M0 118 Q130 158 260 122 Q390 88 520 126" fill="none" stroke="rgba(70,45,15,.7)" stroke-width="2.4"/>`;
+    const cols = ["#ffd166","#ff8a75","#7ed9c9","#f9a8d4"];
+    for (let i = 0; i < 13; i++) {
+      const x = 14 + i * 41, y = 122 + Math.sin(i * 1.05) * 15 + (i % 2) * 4;
+      s += `<circle cx="${x}" cy="${y+8}" r="11" fill="${cols[i%4]}" opacity=".32"/><circle cx="${x}" cy="${y+8}" r="5.6" fill="${cols[i%4]}" stroke="rgba(120,75,10,.5)" stroke-width="1.4"/>`;
+    }
+  }
+  if (decor >= 4) {
+    s += `<g><rect x="204" y="36" width="112" height="36" rx="11" fill="#5a3410" stroke="#ffd166" stroke-width="3.4"/>
+      <text x="260" y="60" text-anchor="middle" font-size="16.5" font-weight="900" fill="#ffd166" font-family="inherit" letter-spacing="1">DUKAAN ★</text></g>`;
+  }
+  return `<svg viewBox="0 0 520 340" preserveAspectRatio="xMidYMin slice">${s}</svg>`;
+}
+function storefrontSVG(decor) {
+  const cols = decor >= 2 ? ["#0f9b8a", "#fff3da"] : ["#f45b3c", "#fff3da"];
+  let awn = "";
+  for (let i = 0; i < 10; i++) {
+    const x = 78 + i * 36.4;
+    awn += `<path d="M${x} 128 L${x+36.4} 128 L${x+40} 168 A20 13 0 0 1 ${x-3.6} 168Z" fill="${cols[i%2]}" stroke="rgba(120,70,20,.25)" stroke-width="1.5"/>`;
+  }
+  const shelfGoods = (x, y, ids) => ids.map((id, i) =>
+    `<g transform="translate(${x + i*44} ${y}) scale(.62)">${productSVG(id).replace(/<\/?svg[^>]*>/g,"")}</g>`).join("");
+  let lights = "";
+  if (decor >= 3) {
+    lights = `<path d="M60 96 Q260 148 460 96" fill="none" stroke="rgba(70,45,15,.65)" stroke-width="2.6"/>`;
+    const c = ["#ffd166","#ff8a75","#7ed9c9","#f9a8d4"];
+    for (let i = 0; i < 11; i++) { const t = i / 10, x = 66 + t * 388, y = 98 + Math.sin(t * Math.PI) * 30;
+      lights += `<circle cx="${x}" cy="${y+7}" r="10" fill="${c[i%4]}" opacity=".35"/><circle cx="${x}" cy="${y+7}" r="5.4" fill="${c[i%4]}"/>`; }
+  }
+  let bunt = "";
+  if (decor >= 1) {
+    const c = ["#f45b3c","#ffd166","#0f9b8a","#f279b0","#3d9bc4"];
+    bunt = `<path d="M78 176 Q260 216 442 176" fill="none" stroke="rgba(90,55,20,.55)" stroke-width="2.4"/>`;
+    for (let i = 0; i < 9; i++) { const t = (i+.5)/9, x = 78 + t*364, y = 176 + Math.sin(t*Math.PI)*26;
+      bunt += `<path d="M${x-12} ${y-2} L${x+12} ${y-2} L${x} ${y+22}Z" fill="${c[i%5]}"/>`; }
+  }
+  return `<svg viewBox="0 0 520 400" preserveAspectRatio="xMidYMax slice">
+    <circle cx="452" cy="52" r="34" fill="#ffd166"/><circle cx="452" cy="52" r="47" fill="#ffd166" opacity=".28"/>
+    <g fill="#ffffff"><ellipse cx="86" cy="46" rx="46" ry="15"/><ellipse cx="118" cy="36" rx="30" ry="14"/><ellipse cx="392" cy="86" rx="34" ry="11" opacity=".85"/></g>
+    <path d="M0 400 L0 300 L52 268 L96 300 L96 400Z" fill="#d9a0a8" opacity=".75"/>
+    <path d="M424 400 L424 288 L472 256 L520 288 L520 400Z" fill="#a8c8d8" opacity=".8"/>
+    <rect x="70" y="96" width="380" height="282" rx="10" fill="#f7dfb4" stroke="rgba(140,95,40,.4)" stroke-width="3"/>
+    <path d="M70 96 h380 v34 h-380Z" fill="#ecca8d"/>
+    <g stroke="rgba(170,120,60,.3)" stroke-width="2">${[0,1,2,3,4,5,6,7].map(i=>`<path d="M${70+i*54} 130 L${70+i*54} 378"/>`).join("")}</g>
+    <path d="M52 104 L260 46 L468 104Z" fill="#b93a22"/><path d="M52 104 L260 46 L468 104 L448 104 L260 58 L72 104Z" fill="#d94f30"/>
+    <g><rect x="150" y="66" width="220" height="52" rx="15" fill="${decor>=4 ? "#5a3410" : "#0f7a6a"}" stroke="${decor>=4 ? "#ffd166" : "#064e45"}" stroke-width="4"/>
+      <text x="260" y="101" text-anchor="middle" font-size="27" font-weight="900" letter-spacing="1.5" fill="${decor>=4 ? "#ffd166" : "#fff3da"}" font-family="inherit">DUKAAN${decor>=4 ? " ★" : ""}</text>
+      <circle cx="166" cy="92" r="5" fill="#ffd166"/><circle cx="354" cy="92" r="5" fill="#ffd166"/></g>
+    ${lights}
+    <rect x="70" y="120" width="380" height="10" fill="#8a5a2e"/>
+    ${awn}
+    <rect x="94" y="196" width="196" height="150" rx="10" fill="#6e4a26"/>
+    <rect x="103" y="205" width="178" height="132" rx="7" fill="#fdf0d2"/>
+    ${shelfGoods(112, 208, ["bread","cake","flower","teddy"])}
+    <rect x="103" y="252" width="178" height="8" fill="#b57a42"/>
+    ${shelfGoods(112, 264, ["milk","apple","bread","cake"])}
+    <rect x="103" y="308" width="178" height="8" fill="#b57a42"/>
+    <path d="M103 205 L170 205 L120 337 L103 337Z" fill="#bde6f5" opacity=".4"/>
+    <path d="M196 205 L228 205 L178 337 L158 337Z" fill="#bde6f5" opacity=".3"/>
+    <rect x="316" y="192" width="108" height="186" rx="12" fill="#0a5c50"/>
+    <rect x="327" y="203" width="86" height="175" rx="8" fill="#0f7a6a"/>
+    <rect x="339" y="216" width="62" height="76" rx="7" fill="#aee3ef"/>
+    <path d="M339 216 L372 216 L350 292 L339 292Z" fill="#ffffff" opacity=".45"/>
+    <circle cx="402" cy="296" r="6" fill="#ffd166" stroke="#c47f00" stroke-width="2"/>
+    <g><rect x="338" y="306" width="64" height="30" rx="8" fill="#fff3da" transform="rotate(-4 370 321)"/>
+      <text x="370" y="327" text-anchor="middle" font-size="16" font-weight="900" fill="#b93a22" font-family="inherit" transform="rotate(-4 370 321)">OPEN</text></g>
+    ${bunt}
+    <g transform="translate(258 238) scale(1.02)">${personSVG(KEEPER, { apron: "#0f9b8a" }).replace(/<\/?svg[^>]*>/g,"")}</g>
+    ${S.up.helper ? `<g transform="translate(158 272) scale(.78)">${personSVG(HELPER, { apron: "#f45b3c" }).replace(/<\/?svg[^>]*>/g,"")}</g>` : ""}
+    <path d="M0 378 h520 v22 h-520Z" fill="#c9a06a"/>
+    <path d="M0 378 h520 v6 h-520Z" fill="#a87f4c"/>
+    <g stroke="rgba(120,85,40,.5)" stroke-width="2.4">${[60,150,250,350,450].map(x=>`<path d="M${x} 384 L${x-14} 400"/>`).join("")}</g>
+    <g transform="translate(18 300)">${plantSVG().replace(/<\/?svg[^>]*>/g,"")}</g>
+    ${decor >= 2 ? `<g transform="translate(452 306) scale(.9)">${plantSVG().replace(/<\/?svg[^>]*>/g,"")}</g>` : ""}
+    <g transform="translate(84 330)">${crateSVG().replace(/<\/?svg[^>]*>/g,"")}</g>
+    <g transform="translate(150 342) scale(.85)">${crateSVG().replace(/<\/?svg[^>]*>/g,"")}</g>
+    <g><path d="M466 378 L466 300" stroke="#3d4652" stroke-width="6" stroke-linecap="round"/>
+      <circle cx="466" cy="288" r="26" fill="#ffd166" opacity=".3"/><circle cx="466" cy="288" r="13" fill="#ffe6a8" stroke="#3d4652" stroke-width="3.4"/>
+      <path d="M450 276 L466 262 L482 276Z" fill="#3d4652"/></g>
+  </svg>`;
+}
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+let R = null;            // the day being played, or null in the menu
+let modalState = null;   // {kind, onEsc} — any open card pauses the day
+let custSeq = 0, lastT = performance.now(), toastTimer = 0;
+const SLOT_X = [13.5, 38, 62.5, 87];
+
+function priceOf(i) { return Math.round(PRODUCTS[i].price * (1 + 0.10 * S.up.decor)); }
+function toast(msg, ms) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), ms || 2400);
+}
+function addCoins(n, opts) {
+  S.coins += n;
+  if (n > 0 && !(opts && opts.notEarned)) S.totalCoins += n;
+}
+
+/* ---------------- menu ---------------- */
+function refreshMenu() {
+  $("storefront").innerHTML = storefrontSVG(S.up.decor);
+  $("menuCoins").innerHTML = `<span class="ic">${ICONS.coin}</span>${S.coins.toLocaleString()}`;
+  $("menuStars").innerHTML = `<span class="ic">${ICONS.star}</span>${totalStars()} / ${TOTAL_DAYS * 3}`;
+  const next = S.completed ? S.endlessDay : S.day;
+  const cfg = dayConfig(next);
+  $("btnPlay").innerHTML = `${ICONS.play} ${S.completed ? "Keep Playing" : (S.wins ? "Play" : "Open the Shop")}
+    <small>${cfg.endless ? "Endless Day " + next : "Day " + next + " of " + TOTAL_DAYS}</small>`;
+  $("btnUpgrades").innerHTML = `<span class="ic">${ICONS.wrench}</span>Upgrades`;
+  $("btnDays").innerHTML = `<span class="ic">${ICONS.calendar}</span>Days`;
+  $("btnHelp").innerHTML = `<span class="ic">${ICONS.help}</span>How to Play`;
+  $("menuNote").textContent = S.completed
+    ? `Tycoon! ${S.servedTotal.toLocaleString()} customers served`
+    : S.up.helper ? `Chotu earns coins while you're away`
+    : S.servedTotal ? `${S.servedTotal.toLocaleString()} customers served so far`
+    : "Your first customers are waiting";
+  $("vibSwitch").setAttribute("aria-checked", String(S.vibration));
+}
+function showMenu() {
+  R = null;
+  $("gameScreen").classList.add("hidden");
+  $("menuScreen").classList.remove("hidden");
+  refreshMenu();
+}
+
+/* ---------------- a day at the dukaan ---------------- */
+function startDay(day) {
+  const cfg = dayConfig(day);
+  R = {
+    cfg, day, timeLeft: cfg.duration, elapsed: 0, earned: 0, hearts: 3,
+    customers: [], spawnT: 0.9, helperT: S.up.helper ? 3.2 : 0,
+    combo: 0, bestCombo: 0, lastServeAt: -99, served: 0, lost: 0,
+    cooldowns: [0,0,0,0,0,0], finishT: 0, outcome: null, rewardClaimed: false,
+    tutorial: day === 1 && !S.seenTutorial ? 1 : 0, castUsed: []
+  };
+  $("menuScreen").classList.add("hidden");
+  $("gameScreen").classList.remove("hidden");
+  $("customers").innerHTML = "";
+  paintScene(); paintShelves(); paintHUD();
+  $("comboBadge").classList.add("hidden");
+  spawnCustomer();
+  if (R.tutorial) showHint(`Tap the <b>glowing shelf</b> your customer is dreaming of!`);
+  else hideHint();
+  sfx.bell();
+}
+function paintScene() {
+  $("awning").innerHTML = awningSVG(S.up.decor, 520, 38);
+  $("shopWindow").innerHTML = windowSVG(S.up.decor);
+  $("backL").innerHTML = jarRow(0); $("backR").innerHTML = jarRow(3);
+  $("decorLayer").innerHTML = decorSVG(S.up.decor);
+  $("keeper").innerHTML = personSVG(KEEPER, { apron: "#0f9b8a" });
+  $("helperEl").innerHTML = personSVG(HELPER, { apron: "#f45b3c" });
+  $("helperEl").classList.toggle("hidden", !S.up.helper);
+  $("keeper").style.transform = S.up.helper ? "" : "translateX(-50%)";
+  $("till").innerHTML = tillSVG();
+  $("plantL").innerHTML = S.up.decor >= 2 ? plantSVG() : "";
+  $("crateR").innerHTML = crateSVG();
+  $("btnPause").innerHTML = ICONS.pause;
+}
+function paintShelves() {
+  const wrap = $("shelves"); wrap.innerHTML = "";
+  PRODUCTS.forEach((p, i) => {
+    const locked = i >= S.unlocked;
+    const b = document.createElement("button");
+    b.className = "shelf" + (locked ? " locked" : "") + (locked && i === S.unlocked && S.coins >= p.unlock ? " afford" : "");
+    b.dataset.i = i;
+    b.setAttribute("aria-label", locked ? `${p.name}, locked, ${p.unlock} coins to unlock` : `Serve ${p.name}, ${priceOf(i)} coins`);
+    b.innerHTML = `
+      <span class="key">${i + 1}</span>
+      ${locked ? `<span class="lockbadge"><span>${ICONS.lock}</span></span>` : ""}
+      <span class="goods">
+        <span class="side l">${productSVG(p.id)}</span>
+        <span class="main">${productSVG(p.id)}</span>
+        <span class="side r">${productSVG(p.id)}</span>
+      </span>
+      <span class="label">${p.name}
+        <span class="price">${ICONS.coin}${locked ? p.unlock.toLocaleString() : priceOf(i)}</span>
+      </span>
+      <span class="cd"></span>`;
+    b.addEventListener("pointerdown", e => { e.preventDefault(); tapShelf(i); });
+    wrap.appendChild(b);
+  });
+  paintNeeds();
+}
+const shelfEl = i => $("shelves").children[i];
+function paintNeeds() {
+  if (!R) return;
+  const wants = [0,0,0,0,0,0];
+  R.customers.forEach(c => { if (c.state === "waiting") wants[c.product]++; });
+  PRODUCTS.forEach((p, i) => {
+    const el = shelfEl(i); if (!el) return;
+    el.classList.toggle("needed", wants[i] > 0 && i < S.unlocked);
+    el.classList.toggle("tutorial", R.tutorial === 1 && wants[i] > 0);
+    let badge = el.querySelector(".wantcount");
+    if (wants[i] > 1) {
+      if (!badge) { badge = document.createElement("span"); badge.className = "wantcount"; el.appendChild(badge); }
+      badge.textContent = "×" + wants[i];
+    } else if (badge) badge.remove();
+  });
+}
+function paintHUD() {
+  if (!R) return;
+  $("dayPill").textContent = R.cfg.endless ? `Endless ${R.day}` : `Day ${R.day}`;
+  $("hearts").innerHTML = [0,1,2].map(i => `<span class="h${i < R.hearts ? "" : " lost"}">${ICONS.heart}</span>`).join("");
+  $("coinPill").innerHTML = `<span class="ic">${ICONS.coin}</span>${S.coins.toLocaleString()}`;
+  $("goalFill").style.width = clamp(R.earned / R.cfg.goal * 100, 0, 100) + "%";
+  $("goalText").innerHTML = `${ICONS.coin} ${Math.min(R.earned, R.cfg.goal)} / ${R.cfg.goal} goal`;
+  const t = Math.max(0, Math.ceil(R.timeLeft));
+  $("timePill").innerHTML = `<span class="ic">${ICONS.clock}</span>${Math.floor(t/60)}:${String(t%60).padStart(2,"0")}`;
+  $("timePill").classList.toggle("low", R.timeLeft <= 10 && !R.outcome);
+}
+function showHint(html) { const h = $("hintBar"); h.innerHTML = html; h.classList.remove("hidden"); }
+function hideHint() { $("hintBar").classList.add("hidden"); }
+
+function pickProduct() {
+  const pool = PRODUCTS.slice(0, S.unlocked);
+  let sum = pool.reduce((a, p) => a + p.weight, 0), r = Math.random() * sum;
+  for (let i = 0; i < pool.length; i++) { r -= pool[i].weight; if (r <= 0) return i; }
+  return 0;
+}
+function spawnCustomer() {
+  if (!R || R.outcome) return;
+  const used = new Set(R.customers.map(c => c.slot));
+  const free = SLOT_X.map((_, i) => i).filter(i => i < R.cfg.maxQueue + (R.cfg.maxQueue === 3 ? 0 : 0) && !used.has(i));
+  const slots = R.cfg.maxQueue === 3 ? [0,1,2,3].filter(i => !used.has(i)) : free;
+  if (R.customers.filter(c => c.state !== "leaving").length >= R.cfg.maxQueue || !slots.length) return;
+  const slot = slots[Math.floor(Math.random() * slots.length)];
+  let cast;
+  do { cast = Math.floor(Math.random() * CAST.length); } while (R.customers.some(c => c.cast === cast) && CAST.length > 5);
+  const person = CAST[cast];
+  const c = {
+    id: ++custSeq, slot, cast, product: pickProduct(),
+    patience: R.cfg.patience * (0.92 + Math.random() * 0.2), state: "entering", enterT: 0.45
+  };
+  c.maxPatience = c.patience;
+  const el = document.createElement("div");
+  el.className = "customer";
+  el.style.left = SLOT_X[slot] + "%";
+  el.style.zIndex = 10 + slot;
+  el.innerHTML = `
+    <div class="bubble"><div class="want">${productSVG(PRODUCTS[c.product].id)}</div>
+      <div class="patience"><i style="width:100%"></i></div></div>
+    <div class="person" style="${person.kid ? "width:72%" : ""}">${personSVG(person)}</div>
+    <div class="shadow"></div>`;
+  c.el = el; c.bar = el.querySelector(".patience i");
+  $("customers").appendChild(el);
+  R.customers.push(c);
+  /* stroll in from the door with a little walking bob */
+  const fromX = slot < 2 ? -190 : 210;
+  el.animate([
+    { transform: `translate(${fromX}px, 6px)`, opacity: 0 },
+    { transform: `translate(${fromX * .62}px, -7px)`, opacity: 1, offset: .35 },
+    { transform: `translate(${fromX * .3}px, 3px)`, offset: .65 },
+    { transform: "translate(0,-4px)", offset: .85 },
+    { transform: "translate(0,0)", opacity: 1 }
+  ], { duration: 480, easing: "cubic-bezier(.3,.8,.4,1)" });
+  paintNeeds();
+  return c;
+}
+function removeCustomer(c, happy) {
+  c.state = "leaving";
+  const toX = happy ? 230 : -230;
+  c.el.querySelector(".bubble").style.visibility = "hidden";
+  const anim = c.el.animate([
+    { transform: "translate(0,0)", opacity: 1 },
+    { transform: `translate(${toX * .35}px, ${happy ? -16 : 2}px)`, opacity: 1, offset: .35 },
+    { transform: `translate(${toX * .7}px, 2px)`, opacity: .9, offset: .7 },
+    { transform: `translate(${toX}px, ${happy ? -8 : 6}px)`, opacity: 0 }
+  ], { duration: happy ? 620 : 720, easing: "ease-in", fill: "forwards" });
+  anim.onfinish = () => { c.el.remove(); if (R) R.customers = R.customers.filter(x => x !== c); };
+  setTimeout(() => { if (c.el.isConnected) { c.el.remove(); if (R) R.customers = R.customers.filter(x => x !== c); } }, 1100);
+  paintNeeds();
+}
+
+/* ---------------- serving ---------------- */
+function centerOf(el) {
+  const stage = $("stage").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: r.left - stage.left + r.width / 2, y: r.top - stage.top + r.height / 2 };
+}
+function fly(html, from, to, size, dur, arc, done) {
+  const el = document.createElement("div");
+  el.className = "flyer"; el.innerHTML = html;
+  el.style.cssText = `left:${from.x - size/2}px;top:${from.y - size/2}px;width:${size}px;height:${size}px`;
+  $("stage").appendChild(el);
+  const dx = to.x - from.x, dy = to.y - from.y;
+  const a = el.animate([
+    { transform: "translate(0,0) scale(1)" },
+    { transform: `translate(${dx*.5}px, ${dy*.5 - (arc||70)}px) scale(1.18) rotate(10deg)`, offset: .55 },
+    { transform: `translate(${dx}px, ${dy}px) scale(.82)` }
+  ], { duration: dur, easing: "cubic-bezier(.35,.7,.45,1)" });
+  a.onfinish = () => { el.remove(); if (done) done(); };
+  setTimeout(() => { if (el.isConnected) el.remove(); }, dur + 400);
+}
+function floatText(at, text, color) {
+  const el = document.createElement("div");
+  el.className = "floatcoin"; el.textContent = text;
+  if (color) el.style.color = color;
+  el.style.left = clamp(at.x, 62, $("stage").clientWidth - 62) + "px"; el.style.top = at.y + "px";
+  $("stage").appendChild(el);
+  el.animate([
+    { transform: "translate(-50%,-50%) scale(.7)", opacity: 0 },
+    { transform: "translate(-50%,-90%) scale(1.15)", opacity: 1, offset: .25 },
+    { transform: "translate(-50%,-190%) scale(1)", opacity: 0 }
+  ], { duration: 950, easing: "ease-out" }).onfinish = () => el.remove();
+  setTimeout(() => { if (el.isConnected) el.remove(); }, 1300);
+}
+function heartsBurst(at) {
+  for (let i = 0; i < 3; i++) {
+    const el = document.createElement("div");
+    el.className = "flyer"; el.innerHTML = ICONS.heart;
+    const size = 15 + i * 4;
+    el.style.cssText = `left:${at.x - size/2 + (i-1)*16}px;top:${at.y - 30}px;width:${size}px;height:${size}px`;
+    $("stage").appendChild(el);
+    el.animate([
+      { transform: "translateY(8px) scale(.4)", opacity: 0 },
+      { transform: "translateY(-14px) scale(1.1)", opacity: 1, offset: .35 },
+      { transform: `translateY(-52px) translateX(${(i-1)*12}px) scale(.9)`, opacity: 0 }
+    ], { duration: 780, delay: i * 70, easing: "ease-out" }).onfinish = () => el.remove();
+    setTimeout(() => { if (el.isConnected) el.remove(); }, 1300);
+  }
+}
+
+function tapShelf(i) {
+  if (!R || R.outcome || modalState) return;
+  audio();
+  if (i >= S.unlocked) {
+    sfx.click();
+    openUpgrades({ fromGame: true, focus: "counter" });
+    return;
+  }
+  if (R.cooldowns[i] > 0) return;
+  const waiting = R.customers.filter(c => c.state === "waiting" && c.product === i)
+                             .sort((a, b) => a.patience - b.patience);
+  if (!waiting.length) {
+    const el = shelfEl(i);
+    el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake");
+    sfx.wrong(); buzz(18);
+    if (R.tutorial === 1) showHint(`Nobody wants ${PRODUCTS[i].name.toLowerCase()} yet — check the <b>speech bubble</b>!`);
+    return;
+  }
+  serve(waiting[0], false);
+}
+function serve(c, byHelper) {
+  if (!R || c.state !== "waiting") return 0;
+  const i = c.product;
+  if (!byHelper) R.cooldowns[i] = 0.85 - 0.11 * S.up.speed;
+  const price = priceOf(i);
+  const ratio = clamp(c.patience / c.maxPatience, 0, 1);
+  const tip = Math.round(price * 0.42 * ratio * (1 + 0.25 * S.up.tips));
+  let comboBonus = 0;
+  if (!byHelper) {
+    R.combo = (R.elapsed - R.lastServeAt <= 3.5) ? R.combo + 1 : 1;
+    R.lastServeAt = R.elapsed;
+    R.bestCombo = Math.max(R.bestCombo, R.combo);
+    comboBonus = Math.min(Math.floor((R.combo - 1) / 2), 5);
+  }
+  const total = price + tip + comboBonus;
+  R.earned += total; R.served++; S.servedTotal++;
+  addCoins(total);
+  c.state = "served";
+
+  const from = centerOf(shelfEl(i).querySelector(".goods"));
+  const at = centerOf(c.el.querySelector(".person"));
+  sfx.pop();
+  fly(productSVG(PRODUCTS[i].id), from, { x: at.x, y: at.y - 18 }, 52, 300, 60, () => {
+    heartsBurst(at);
+    const till = centerOf($("coinPill"));
+    for (let k = 0; k < 4; k++)
+      setTimeout(() => fly(ICONS.coin, { x: at.x + (k-1.5)*10, y: at.y - 24 }, till, 24, 480, 90, () => {
+        if (k === 3) { const p = $("coinPill"); p.classList.remove("coinpop"); void p.offsetWidth; p.classList.add("coinpop"); }
+      }), k * 55);
+    sfx.coin(R ? R.combo : 0);
+    floatText({ x: at.x, y: at.y - 62 }, "+" + total + (tip >= 4 ? "  · tip!" : ""));
+  });
+  if (byHelper) { const h = $("helperEl"); h.classList.remove("hop"); void h.offsetWidth; h.classList.add("hop"); }
+  else buzz(14);
+  setTimeout(() => { if (c.state === "served") removeCustomer(c, true); }, 340);
+
+  if (R.combo >= 2 && !byHelper) {
+    const b = $("comboBadge");
+    b.innerHTML = `×${R.combo}<small>COMBO</small>`;
+    b.classList.remove("hidden", "pop"); void b.offsetWidth; b.classList.add("pop");
+  }
+  if (R.tutorial === 1) {
+    R.tutorial = 2; S.seenTutorial = true;
+    showHint(`Lovely! Serve <b>fast</b> to build a combo and earn tips.`);
+    setTimeout(() => { if (R && R.tutorial === 2) { R.tutorial = 0; hideHint(); } }, 3400);
+  }
+  paintNeeds(); paintHUD();
+  if (R.earned >= R.cfg.goal && !R.outcome) finishDay("win");
+  return total;
+}
+function loseCustomer(c) {
+  R.lost++; R.hearts--; R.combo = 0;
+  $("comboBadge").classList.add("hidden");
+  const at = centerOf(c.el.querySelector(".person"));
+  floatText({ x: at.x, y: at.y - 66 }, "Too slow!", "#ff8a75");
+  sfx.leave(); buzz([30, 40, 30]);
+  removeCustomer(c, false);
+  paintHUD();
+  if (R.hearts <= 0 && !R.outcome) finishDay("hearts");
+}
+function finishDay(outcome) {
+  R.outcome = outcome; R.finishT = outcome === "win" ? 0.85 : 0.6;
+  hideHint();
+}
+
+/* ---------------- the loop ---------------- */
+function tick(now) {
+  requestAnimationFrame(tick);
+  let dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (!R || modalState || sdkPaused) return;
+
+  if (R.outcome) {
+    R.finishT -= dt;
+    if (R.finishT <= 0) { const o = R.outcome; R.outcome = "shown"; o === "win" ? dayWon() : dayFailed(o); }
+    return;
+  }
+  R.elapsed += dt;
+  R.timeLeft -= dt;
+  R.spawnT -= dt;
+  if (R.spawnT <= 0) {
+    const before = R.customers.length;
+    spawnCustomer();
+    R.spawnT = R.customers.length > before ? R.cfg.spawnEvery * (0.85 + Math.random() * 0.35) : 0.45;
+  }
+  R.cooldowns = R.cooldowns.map((v, i) => {
+    const nv = Math.max(0, v - dt);
+    const el = shelfEl(i);
+    if (el) el.querySelector(".cd").style.transform = `scaleY(${nv / (0.85 - 0.11 * S.up.speed)})`;
+    return nv;
+  });
+  /* Chotu quietly serves whoever is closest to giving up */
+  if (S.up.helper) {
+    R.helperT -= dt;
+    if (R.helperT <= 0) {
+      const waiting = R.customers.filter(c => c.state === "waiting").sort((a, b) => a.patience - b.patience);
+      if (waiting.length) { serve(waiting[0], true); R.helperT = HELPER_EVERY[S.up.helper]; }
+      else R.helperT = 0.6;
+    }
+  }
+  if (R.combo && R.elapsed - R.lastServeAt > 3.5) { R.combo = 0; $("comboBadge").classList.add("hidden"); }
+
+  for (const c of [...R.customers]) {
+    if (c.state === "entering") {
+      c.enterT -= dt;
+      if (c.enterT <= 0) { c.state = "waiting"; paintNeeds(); }
+      continue;
+    }
+    if (c.state !== "waiting") continue;
+    c.patience -= dt;
+    const ratio = clamp(c.patience / c.maxPatience, 0, 1);
+    c.bar.style.width = ratio * 100 + "%";
+    c.bar.style.background = ratio > .5 ? "linear-gradient(90deg,#35c759,#7ed957)"
+      : ratio > .24 ? "linear-gradient(90deg,#ffb52e,#ffd166)" : "linear-gradient(90deg,#e63b2e,#ff7a5c)";
+    c.el.classList.toggle("urgent", ratio <= .24);
+    if (c.patience <= 0) loseCustomer(c);
+    if (!R || R.outcome) return;
+  }
+  if (R.timeLeft <= 0) { R.timeLeft = 0; paintHUD(); finishDay(R.earned >= R.cfg.goal ? "win" : "time"); return; }
+  paintHUD();
+}
+
+/* =====================================================================
+   CARDS (modals)
+   ===================================================================== */
+function openModal(html, opts) {
+  opts = opts || {};
+  modalState = { kind: opts.kind || "card", onEsc: opts.onEsc || closeModal };
+  const m = $("modal");
+  m.innerHTML = `<div class="card" role="dialog" aria-modal="true">${html}</div>`;
+  m.classList.remove("hidden");
+  if (opts.confetti) {
+    const card = m.querySelector(".card"), cols = ["#f45b3c","#ffd166","#0f9b8a","#f279b0","#3d9bc4","#7ed957"];
+    for (let i = 0; i < 34; i++) {
+      const p = document.createElement("i"); p.className = "confetti";
+      p.style.cssText = `left:${Math.random()*100}%;background:${cols[i%6]};animation-duration:${1.5+Math.random()*1.4}s;animation-delay:${Math.random()*.5}s;transform:rotate(${Math.random()*180}deg)`;
+      card.appendChild(p);
+    }
+  }
+  return m.querySelector(".card");
+}
+function closeModal() { modalState = null; $("modal").classList.add("hidden"); $("modal").innerHTML = ""; }
+const starRow = (n, animate) => `<div class="bigstars">${[0,1,2].map(i =>
+  `<span class="s ${i < n ? (animate ? "earned" : "") : "dim"}" style="animation-delay:${.15 + i * .18}s">${ICONS.star}</span>`).join("")}</div>`;
+
+function dayWon() {
+  const cfg = R.cfg, day = R.day;
+  const stars = 1 + (R.hearts >= 3 ? 1 : 0) + (R.timeLeft >= cfg.duration * 0.2 ? 1 : 0);
+  R.starsEarned = stars;
+  S.wins++;
+  let firstFinish = false;
+  if (!cfg.endless) {
+    S.stars[day] = Math.max(S.stars[day] || 0, stars);
+    if (day === S.day && day < TOTAL_DAYS) S.day = day + 1;
+    if (day === TOTAL_DAYS && !S.completed) { S.completed = true; firstFinish = true; }
+  } else if (day >= S.endlessDay) S.endlessDay = day + 1;
+  if (S.wins % 3 === 0) pendingInterstitial = true;
+  save();
+  ytCall(() => ytgame.engagement.sendScore({ value: S.totalCoins }));
+  firstFinish ? sfx.fanfare() : sfx.win();
+  [0,1,2].forEach(i => { if (i < stars) setTimeout(() => sfx.star(i), 200 + i * 180); });
+  buzz([20, 50, 20, 50, 40]);
+
+  const nextDay = cfg.endless ? day + 1 : (day === TOTAL_DAYS ? S.endlessDay : day + 1);
+  const title = firstFinish ? "You finished all 15 days!"
+    : day === TOTAL_DAYS ? "Day 15 complete — tycoon!"
+    : cfg.endless ? `Endless Day ${day} done!` : `Day ${day} complete!`;
+  const sub = firstFinish
+    ? `From two shelves and a dream to the busiest dukaan on the street. Keep going in endless days, or replay days to chase all ${TOTAL_DAYS * 3} stars.`
+    : R.hearts >= 3 ? "Not one customer left unhappy. The street is talking about your dukaan."
+    : "Goal reached and the till is singing.";
+  const card = openModal(`
+    <h2>${title}</h2><p class="sub">${sub}</p>
+    ${starRow(stars, true)}
+    <div class="statgrid">
+      <div class="stat"><b>${ICONS.coin}${R.earned.toLocaleString()}</b><span>Earned</span></div>
+      <div class="stat"><b>${R.served}</b><span>Served</span></div>
+      <div class="stat"><b>×${Math.max(1, R.bestCombo)}</b><span>Best combo</span></div>
+    </div>
+    ${firstFinish || day === TOTAL_DAYS ? `<div class="statgrid" style="grid-template-columns:1fr 1fr">
+      <div class="stat"><b>${ICONS.star}${totalStars()} / ${TOTAL_DAYS * 3}</b><span>Total stars</span></div>
+      <div class="stat"><b>${ICONS.coin}${S.totalCoins.toLocaleString()}</b><span>Score</span></div></div>` : ""}
+    <div class="btncol">
+      <button class="btn reward-btn" id="btnReward">
+        <span class="rline">${ICONS.tv} Double today's earnings · +${R.earned.toLocaleString()}</span>
+        <small>${inYT() ? "Watch a short ad" : "Free bonus in this version — no ad needed"}</small>
+      </button>
+      <button class="btn coral" id="btnNext" data-primary>${ICONS.play} ${day === TOTAL_DAYS ? "Continue · Endless Day " + nextDay : cfg.endless ? "Endless Day " + nextDay : "Day " + nextDay}</button>
+      <div class="btnrow">
+        <button class="btn" id="btnWinUpg">${ICONS.wrench.replace("<svg", '<svg style="width:20px;height:20px"')} Upgrades</button>
+        <button class="btn ghost" id="btnWinMenu">${day === TOTAL_DAYS ? "Replay Days" : "Menu"}</button>
+      </div>
+    </div>`, { kind: "win", confetti: true, onEsc: () => leaveDayCard(showMenu) });
+
+  card.querySelector("#btnReward").onclick = async e => {
+    const btn = e.currentTarget;
+    if (R.rewardClaimed || adBusy) return;
+    if (inYT()) {
+      adBusy = true; btn.disabled = true;
+      let earned = false;
+      try { earned = await ytgame.ads.requestRewardedAd("dukaan-dash-double-day"); } catch (err) {}
+      adBusy = false;
+      if (!earned) { btn.disabled = false; toast("No bonus this time — the reward wasn't earned."); return; }
+    }
+    R.rewardClaimed = true;
+    addCoins(R.earned);
+    save(); sfx.buy(); buzz(25);
+    btn.disabled = true;
+    btn.innerHTML = `<span class="rline">${ICONS.coin.replace("<svg", '<svg style="width:22px;height:22px"')} +${R.earned.toLocaleString()} coins added!</span><small>Your wallet: ${S.coins.toLocaleString()} coins</small>`;
+    ytCall(() => ytgame.engagement.sendScore({ value: S.totalCoins }));
+  };
+  card.querySelector("#btnNext").onclick = () => leaveDayCard(() => startDay(nextDay));
+  card.querySelector("#btnWinUpg").onclick = () => { sfx.click(); openUpgrades({ back: () => dayWonCardAgain(day, stars, firstFinish, nextDay) }); };
+  card.querySelector("#btnWinMenu").onclick = () => leaveDayCard(() => { showMenu(); if (day === TOTAL_DAYS) openDays(); });
+}
+function dayWonCardAgain() { /* upgrades closed mid-celebration: simply re-show by re-running the card pieces */
+  const r = R; if (!r) return showMenu();
+  const wins = S.wins, pending = pendingInterstitial; // dayWon() would count the win twice, so restore the counters it bumps
+  const starsSnapshot = JSON.stringify(S.stars), daySnapshot = S.day, endlessSnapshot = S.endlessDay, completedSnapshot = S.completed;
+  dayWon();
+  S.wins = wins; pendingInterstitial = pending; S.stars = JSON.parse(starsSnapshot); S.day = daySnapshot; S.endlessDay = endlessSnapshot; S.completed = completedSnapshot;
+  if (r.rewardClaimed) {
+    const b = $("btnReward");
+    if (b) { b.disabled = true; b.innerHTML = `<span class="rline">Bonus already collected</span><small>Your wallet: ${S.coins.toLocaleString()} coins</small>`; }
+  }
+  save();
+}
+async function leaveDayCard(go) {
+  closeModal();
+  await maybeInterstitial(); // the natural break, every 3rd completed day
+  go();
+}
+function dayFailed(why) {
+  save(); sfx.fail(); buzz([40, 60, 40]);
+  const title = why === "hearts" ? "Three customers walked away" : "Closing time!";
+  const sub = why === "hearts"
+    ? "Patience ran out once too often. You keep every coin you earned — a helper or faster shelves might turn the next try around."
+    : `You made ${R.earned} of ${R.cfg.goal} coins. You keep them all — spend a little, then have another go.`;
+  const card = openModal(`
+    <div style="width:110px;margin:0 auto 2px">${personSVG(KEEPER, { apron: "#0f9b8a" })}</div>
+    <h2>${title}</h2><p class="sub">${sub}</p>
+    <div class="statgrid">
+      <div class="stat"><b>${ICONS.coin}${R.earned.toLocaleString()}</b><span>Kept</span></div>
+      <div class="stat"><b>${R.served}</b><span>Served</span></div>
+      <div class="stat"><b>${R.cfg.goal}</b><span>Goal</span></div>
+    </div>
+    <div class="btncol">
+      <button class="btn coral" id="btnRetry" data-primary>Try Day ${R.day} Again</button>
+      <div class="btnrow">
+        <button class="btn" id="btnFailUpg">Upgrades</button>
+        <button class="btn ghost" id="btnFailMenu">Menu</button>
+      </div>
+    </div>`, { kind: "fail", onEsc: () => { closeModal(); showMenu(); } });
+  const day = R.day;
+  card.querySelector("#btnRetry").onclick = () => { closeModal(); startDay(day); };
+  card.querySelector("#btnFailUpg").onclick = () => openUpgrades({ back: () => dayFailed(why) });
+  card.querySelector("#btnFailMenu").onclick = () => { closeModal(); showMenu(); };
+}
+
+/* ---------------- upgrades ---------------- */
+function upgradeRows() {
+  const rows = [];
+  if (S.unlocked < PRODUCTS.length) {
+    const p = PRODUCTS[S.unlocked];
+    rows.push({ key: "counter", icon: productSVG(p.id), name: `New Counter · ${p.name}`,
+      desc: `${p.name} sell for ${p.price} coins each, and customers will start asking for them.`,
+      level: S.unlocked - 2, max: 4, cost: p.unlock });
+  } else {
+    rows.push({ key: "counter", icon: productSVG("flower"), name: "All Six Counters",
+      desc: "Bread to bouquets — your dukaan sells everything.", level: 4, max: 4, cost: null });
+  }
+  const icons = { speed: ICONS.bolt, tips: ICONS.jar, helper: null, decor: ICONS.paint };
+  for (const k of ["helper", "speed", "tips", "decor"]) {
+    const u = UPGRADES[k], l = S.up[k];
+    rows.push({ key: k, icon: k === "helper" ? personSVG(HELPER, { apron: "#f45b3c" }) : icons[k],
+      name: u.name, desc: u.desc(l), level: l, max: 4, cost: l < 4 ? u.costs[l] : null });
+  }
+  return rows;
+}
+function buyUpgrade(key) {
+  const row = upgradeRows().find(r => r.key === key);
+  if (!row || row.cost === null) return false;
+  if (S.coins < row.cost) { sfx.deny(); buzz(20); toast(`You need ${(row.cost - S.coins).toLocaleString()} more coins for that.`); return false; }
+  S.coins -= row.cost;
+  if (key === "counter") S.unlocked++;
+  else S.up[key]++;
+  save(); sfx.buy(); buzz([16, 40, 16]);
+  return true;
+}
+function openUpgrades(opts) {
+  opts = opts || {};
+  const back = opts.back || (() => { closeModal(); if (!R) refreshMenu(); });
+  const card = openModal(`
+    <button class="x" id="upgX" aria-label="Close">✕</button>
+    <h2>Grow Your Dukaan</h2>
+    <p class="sub">New counters, a helping hand, and a shop that gets prettier with every coin.</p>
+    <span class="pill wallet" id="upgWallet"></span>
+    <div class="upg-list" id="upgList"></div>
+    ${opts.fromGame ? `<div class="btncol"><button class="btn coral" id="upgResume" data-primary>Back to the Customers</button></div>` : ""}`,
+    { kind: "upgrades", onEsc: back });
+  function paint(flashKey) {
+    card.querySelector("#upgWallet").innerHTML = `<span class="ic">${ICONS.coin}</span>${S.coins.toLocaleString()} coins`;
+    const list = card.querySelector("#upgList");
+    list.innerHTML = upgradeRows().map(r => `
+      <div class="upg ${r.cost !== null && S.coins < r.cost ? "cant" : ""} ${flashKey === r.key ? "flash" : ""}" data-key="${r.key}">
+        <div class="uic">${r.icon}</div>
+        <div class="umain"><h3>${r.name}</h3><p>${r.desc}</p>
+          <div class="pips">${[0,1,2,3].map(i => `<i class="${i < r.level ? "on" : ""}"></i>`).join("")}</div></div>
+        ${r.cost === null
+          ? `<button class="btn buy maxed" disabled><small>DONE</small>Maxed</button>`
+          : `<button class="btn buy ${S.coins >= r.cost ? "teal" : ""}" data-buy="${r.key}">
+               <small>${r.key === "helper" && r.level === 0 ? "HIRE" : r.key === "counter" ? "UNLOCK" : "UPGRADE"}</small>
+               <span class="cost">${ICONS.coin}${r.cost.toLocaleString()}</span></button>`}
+      </div>`).join("");
+    list.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => {
+      const key = b.dataset.buy;
+      if (!buyUpgrade(key)) { paint(); return; }
+      if (key === "counter") toast(`${PRODUCTS[S.unlocked - 1].name} are on the shelves!`);
+      if (key === "helper" && S.up.helper === 1) toast("Chotu starts today. He even earns while you're away!");
+      if (key === "decor") toast("Look at that — the whole street noticed.");
+      if (R) { paintScene(); paintShelves(); paintHUD(); if (key === "helper" && !R.helperT) R.helperT = 2.5; }
+      paint(key);
+    });
+  }
+  paint();
+  card.querySelector("#upgX").onclick = back;
+  const resume = card.querySelector("#upgResume");
+  if (resume) resume.onclick = back;
+  if (opts.focus) {
+    const row = card.querySelector(`[data-key="${opts.focus}"]`);
+    if (row) { row.classList.add("flash"); row.scrollIntoView({ block: "nearest" }); }
+  }
+}
+
+/* ---------------- days, help, pause, offline ---------------- */
+function openDays() {
+  const unlockedTo = S.completed ? TOTAL_DAYS : S.day;
+  const card = openModal(`
+    <button class="x" id="daysX" aria-label="Close">✕</button>
+    <h2>Fifteen Days of Dukaan</h2>
+    <p class="sub">${totalStars()} of ${TOTAL_DAYS * 3} stars · score ${S.totalCoins.toLocaleString()} coins. Replay any open day to chase three stars.</p>
+    <div class="days-grid">
+      ${Array.from({ length: TOTAL_DAYS }, (_, i) => i + 1).map(d => {
+        const locked = d > unlockedTo, st = S.stars[d] || 0;
+        return `<button class="daybtn ${locked ? "locked" : ""} ${d === S.day && !S.completed ? "current" : ""}" data-day="${d}" ${locked ? "disabled" : ""}>
+          <small>${locked ? "LOCKED" : "DAY"}</small><b>${d}</b>
+          <span class="dstars">${locked ? ICONS.lock : [0,1,2].map(i => `<span class="${i < st ? "" : "dim"}">${ICONS.star}</span>`).join("")}</span>
+        </button>`;
+      }).join("")}
+    </div>
+    ${S.completed ? `<div class="btncol"><button class="btn coral" id="btnEndless" data-primary>Endless Day ${S.endlessDay}</button></div>` : ""}`,
+    { kind: "days" });
+  card.querySelector("#daysX").onclick = closeModal;
+  card.querySelectorAll("[data-day]").forEach(b => b.onclick = () => { closeModal(); sfx.click(); startDay(+b.dataset.day); });
+  const e = card.querySelector("#btnEndless");
+  if (e) e.onclick = () => { closeModal(); startDay(S.endlessDay); };
+}
+function openHelp() {
+  const card = openModal(`
+    <button class="x" id="helpX" aria-label="Close">✕</button>
+    <h2>How to Play</h2>
+    <p class="sub">One finger is all a dukaan needs.</p>
+    <div class="how-step"><div class="hic">${productSVG("cake")}</div>
+      <div><h3>Read the speech bubble</h3><p>Every customer dreams of one thing. Tap the matching glowing shelf to serve them — keys 1–6 work too.</p></div></div>
+    <div class="how-step"><div class="hic">${ICONS.jar}</div>
+      <div><h3>Fast hands, fat tips</h3><p>Quick serves earn bigger tips and build a combo. Let a patience bar empty and that customer walks away — three walk-aways end the day.</p></div></div>
+    <div class="how-step"><div class="hic">${personSVG(HELPER, { apron: "#f45b3c" })}</div>
+      <div><h3>Grow the shop</h3><p>Reach each day's coin goal, then spend your coins on new counters, swifter shelves, a makeover, and Chotu — who serves by himself and earns coins while you're away.</p></div></div>
+    <div class="btncol"><button class="btn coral" id="helpGo" data-primary>Got It</button></div>`, { kind: "help" });
+  card.querySelector("#helpX").onclick = closeModal;
+  card.querySelector("#helpGo").onclick = () => { closeModal(); sfx.click(); };
+}
+function openPause() {
+  if (!R || R.outcome) return;
+  const card = openModal(`
+    <h2>Tea Break</h2>
+    <p class="sub">Day ${R.day} is paused — ${R.earned} of ${R.cfg.goal} coins, ${Math.ceil(R.timeLeft)} seconds left on the clock.</p>
+    <div class="btncol">
+      <button class="btn coral" id="pResume" data-primary>Back to the Shop</button>
+      <button class="btn" id="pUpg">Upgrades · ${S.coins.toLocaleString()} coins</button>
+      <div class="btnrow">
+        <button class="btn ghost" id="pRestart">Restart Day</button>
+        <button class="btn ghost" id="pMenu">Menu</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:center;margin-top:12px">
+      <button class="switch" id="pVib" role="switch" aria-checked="${S.vibration}"><span>Vibration</span><span class="track"></span></button>
+    </div>`, { kind: "pause" });
+  card.querySelector("#pResume").onclick = () => { closeModal(); sfx.click(); };
+  card.querySelector("#pUpg").onclick = () => openUpgrades({ fromGame: true, back: () => openPause() });
+  card.querySelector("#pRestart").onclick = () => { const d = R.day; closeModal(); startDay(d); };
+  card.querySelector("#pMenu").onclick = () => { closeModal(); save(); showMenu(); };
+  card.querySelector("#pVib").onclick = e => {
+    S.vibration = !S.vibration; save();
+    e.currentTarget.setAttribute("aria-checked", String(S.vibration));
+    if (S.vibration) buzz(20);
+  };
+}
+function offlineEarnings(now) {
+  if (!S.up.helper || !S.lastSeen) return 0;
+  const mins = Math.min(OFFLINE_CAP_MIN, Math.max(0, ((now || Date.now()) - S.lastSeen) / 60000));
+  return mins < 5 ? 0 : Math.floor(mins * OFFLINE_PER_MIN(S.up.helper));
+}
+function openOffline(amount, mins) {
+  const hrs = mins >= 90 ? `${Math.round(mins / 60)} hours` : `${Math.round(mins)} minutes`;
+  const card = openModal(`
+    <div style="width:118px;margin:0 auto">${personSVG(HELPER, { apron: "#f45b3c" })}</div>
+    <h2>Chotu Kept the Shop Open!</h2>
+    <p class="sub">While you were away for ${hrs}, he served the neighbourhood and put this in the till.</p>
+    <div class="statgrid" style="grid-template-columns:1fr"><div class="stat">
+      <b style="font-size:28px">${ICONS.coin}+${amount.toLocaleString()}</b><span>Coins waiting for you</span></div></div>
+    <div class="btncol"><button class="btn coral" id="offCollect" data-primary>Collect ${amount.toLocaleString()} Coins</button></div>`,
+    { kind: "offline", confetti: true, onEsc: () => card.querySelector("#offCollect").click() });
+  card.querySelector("#offCollect").onclick = () => {
+    addCoins(amount); save(); sfx.buy(); buzz(25);
+    closeModal(); refreshMenu();
+    toast(`+${amount.toLocaleString()} coins. Chotu earned his tea.`);
+  };
+}
+
+/* ---------------- input ---------------- */
+$("btnPlay").onclick = () => { audio(); sfx.click(); startDay(S.completed ? S.endlessDay : S.day); };
+$("btnUpgrades").onclick = () => { audio(); sfx.click(); openUpgrades(); };
+$("btnDays").onclick = () => { audio(); sfx.click(); openDays(); };
+$("btnHelp").onclick = () => { audio(); sfx.click(); openHelp(); };
+$("btnPause").onclick = () => { sfx.click(); openPause(); };
+$("vibSwitch").onclick = () => {
+  S.vibration = !S.vibration; save();
+  $("vibSwitch").setAttribute("aria-checked", String(S.vibration));
+  if (S.vibration) buzz(20);
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {           // no preventDefault: the host may need Esc too
+    if (modalState) modalState.onEsc();
+    else if (R && !R.outcome) openPause();
+    return;
+  }
+  if (e.key >= "1" && e.key <= "6" && R && !modalState) { tapShelf(+e.key - 1); return; }
+  if (e.key === "Enter" || e.key === " ") {
+    if (e.key === " ") e.preventDefault();
+    if (document.activeElement && document.activeElement.tagName === "BUTTON" && e.key === "Enter") return;
+    const primary = document.querySelector("#modal [data-primary]");
+    if (primary) primary.click();
+    else if (!R && !$("btnPlay").disabled) $("btnPlay").click();
+  }
+});
+/* A resize only reflows the DOM — the day, the queue, the clock and every
+   patience bar live in game state, so rotating or resizing mid-rush can
+   never lose anything. No orientation lock, no reload. */
+window.addEventListener("resize", () => { if (R) paintNeeds(); });
+
+/* ---------------- boot ---------------- */
+refreshMenu();                       // a real first frame, before anything async
+ytCall(() => ytgame.game.firstFrameReady());
+requestAnimationFrame(tick);
+loadSave().then(() => {
+  const awayMins = S.lastSeen ? Math.min(OFFLINE_CAP_MIN, Math.max(0, (Date.now() - S.lastSeen) / 60000)) : 0;
+  const earnedAway = offlineEarnings();
+  refreshMenu();
+  $("btnPlay").disabled = false;     // the menu is now truly interactable
+  $("vibSwitch").disabled = false;
+  ytCall(() => ytgame.game.gameReady());
+  if (earnedAway >= 10) openOffline(earnedAway, awayMins);
+  else if (S.lastSeen) save();
+});
+
+/* A small handle for automated play-testing; the game itself never reads it. */
+window.__dukaan = {
+  get save() { return S; }, get run() { return R; },
+  setSave(p) { S = sanitize(p); saveReady = true; save(); refreshMenu(); },
+  startDay, tapShelf, serve, spawnCustomer, buyUpgrade, dayConfig, offlineEarnings,
+  openUpgrades, openDays, showMenu, closeModal, priceOf,
+  get modal() { return modalState && modalState.kind; }
+};
+</script>
+</body>
+</html>
